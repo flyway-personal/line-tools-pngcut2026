@@ -47,180 +47,304 @@
       </div>
       <div>
         <h1 class="text-base sm:text-lg font-bold text-gray-900 leading-tight">多合一圖片切割與 LINE 貼圖製作器</h1>
-        <p class="text-xs text-gray-500">手機優化・智慧去背・自動置中・批次編號・支援貼上</p>
+        <p class="text-xs text-gray-500">網格切割・單圖調尺寸 (Main/Tab)・智慧去背・支援貼上</p>
+      </div>
+    </div>
+
+    <!-- 模式切換分頁 -->
+    <div class="max-w-3xl mx-auto px-4 pb-2">
+      <div class="grid grid-cols-2 gap-2 bg-gray-100 p-1 rounded-xl">
+        <button type="button" id="tabGrid" class="py-2 rounded-lg text-sm font-bold bg-white text-[#06c755] shadow-sm transition">
+          多合一圖片切割
+        </button>
+        <button type="button" id="tabSingle" class="py-2 rounded-lg text-sm font-bold text-gray-600 hover:text-gray-900 transition">
+          單圖調解析度 (Main/Tab)
+        </button>
       </div>
     </div>
   </header>
 
   <main class="max-w-3xl mx-auto px-3 sm:px-4 pt-4 space-y-4">
 
-    <!-- 步驟 1：上傳圖片與格線對齊 -->
-    <section class="bg-white rounded-2xl shadow-sm p-4 sm:p-5">
-      <div class="flex items-center gap-2 mb-3">
-        <span class="w-6 h-6 rounded-full bg-[#06c755] text-white text-xs font-bold flex items-center justify-center">1</span>
-        <h2 class="font-bold text-gray-900">上傳圖片與格線對齊</h2>
-      </div>
-
-      <!-- 上傳框與貼上按鈕 -->
-      <div id="dropZone" class="border-2 border-dashed border-[#06c755] bg-green-50/40 rounded-xl p-5 text-center transition hover:bg-green-50">
-        <input type="file" id="fileInput" accept="image/png,image/jpeg,image/webp" class="hidden" />
-        
-        <div id="uploadTrigger" class="cursor-pointer">
-          <div class="w-12 h-12 mx-auto mb-2 rounded-xl bg-green-100 text-[#06c755] flex items-center justify-center">
-            <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
-            </svg>
-          </div>
-          <p class="font-semibold text-gray-800 text-sm sm:text-base">點此從「相簿」或「檔案」選取圖片</p>
-          <p class="text-xs text-gray-500 mt-1">支援 PNG、JPG、WebP（純本地端處理不消耗流量）</p>
+    <!-- ==================== 模式一：多合一圖片切割 ==================== -->
+    <div id="gridModePanel" class="space-y-4">
+      <!-- 步驟 1：上傳圖片與格線對齊 -->
+      <section class="bg-white rounded-2xl shadow-sm p-4 sm:p-5">
+        <div class="flex items-center gap-2 mb-3">
+          <span class="w-6 h-6 rounded-full bg-[#06c755] text-white text-xs font-bold flex items-center justify-center">1</span>
+          <h2 class="font-bold text-gray-900">上傳圖片與格線對齊</h2>
         </div>
 
-        <!-- 分隔線與貼上按鈕 -->
-        <div class="mt-4 pt-3 border-t border-green-200/70 flex flex-col sm:flex-row items-center justify-center gap-2">
-          <button type="button" id="pasteBtn" class="inline-flex items-center justify-center gap-1.5 px-4 py-2 bg-white border border-[#06c755] text-[#06c755] rounded-lg text-sm font-semibold shadow-sm hover:bg-green-50 active:scale-95 transition w-full sm:w-auto">
-            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
-            </svg>
-            貼上剪貼簿圖片
+        <div id="dropZone" class="border-2 border-dashed border-[#06c755] bg-green-50/40 rounded-xl p-5 text-center transition hover:bg-green-50">
+          <input type="file" id="fileInput" accept="image/png,image/jpeg,image/webp" class="hidden" />
+          
+          <div id="uploadTrigger" class="cursor-pointer">
+            <div class="w-12 h-12 mx-auto mb-2 rounded-xl bg-green-100 text-[#06c755] flex items-center justify-center">
+              <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+              </svg>
+            </div>
+            <p class="font-semibold text-gray-800 text-sm sm:text-base">點此從「相簿」或「檔案」選取圖片</p>
+            <p class="text-xs text-gray-500 mt-1">支援 PNG、JPG、WebP（純本地端處理不消耗流量）</p>
+          </div>
+
+          <div class="mt-4 pt-3 border-t border-green-200/70 flex flex-col sm:flex-row items-center justify-center gap-2">
+            <button type="button" id="pasteBtn" class="inline-flex items-center justify-center gap-1.5 px-4 py-2 bg-white border border-[#06c755] text-[#06c755] rounded-lg text-sm font-semibold shadow-sm hover:bg-green-50 active:scale-95 transition w-full sm:w-auto">
+              <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+              </svg>
+              貼上剪貼簿圖片
+            </button>
+            <span class="text-xs text-gray-500">或電腦直接按 <kbd class="px-1.5 py-0.5 bg-white border border-gray-300 rounded text-[11px] font-mono">Ctrl + V</kbd> 貼上</span>
+          </div>
+        </div>
+
+        <p id="statusMsg" class="text-xs text-center mt-2 hidden"></p>
+
+        <div id="previewContainer" class="mt-4 hidden">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-xs font-medium text-gray-600">原圖切割格線預覽</span>
+            <span id="imgDimension" class="text-xs text-gray-500"></span>
+          </div>
+          <div class="relative rounded-xl overflow-hidden border border-gray-200 bg-gray-100 flex justify-center">
+            <canvas id="previewCanvas" class="max-w-full max-h-[380px] object-contain"></canvas>
+          </div>
+        </div>
+      </section>
+
+      <!-- 步驟 2：網格切割設定 -->
+      <section class="bg-white rounded-2xl shadow-sm p-4 sm:p-5">
+        <div class="flex items-center gap-2 mb-3">
+          <span class="w-6 h-6 rounded-full bg-[#06c755] text-white text-xs font-bold flex items-center justify-center">2</span>
+          <h2 class="font-bold text-gray-900">網格切割設定</h2>
+        </div>
+
+        <div class="grid grid-cols-4 gap-2 mb-4">
+          <button type="button" class="preset-btn py-2.5 rounded-xl border-2 border-[#06c755] bg-green-50 text-[#06c755] font-bold text-sm transition" data-cols="3" data-rows="3">3×3</button>
+          <button type="button" class="preset-btn py-2.5 rounded-xl border border-gray-200 bg-white text-gray-700 font-bold text-sm transition" data-cols="4" data-rows="4">4×4</button>
+          <button type="button" class="preset-btn py-2.5 rounded-xl border border-gray-200 bg-white text-gray-700 font-bold text-sm transition" data-cols="3" data-rows="2">3×2</button>
+          <button type="button" class="preset-btn py-2.5 rounded-xl border border-gray-200 bg-white text-gray-700 font-bold text-sm transition" data-cols="2" data-rows="2">2×2</button>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs text-gray-500 mb-1">欄數（橫向幾格）</label>
+            <input type="number" id="colsInput" min="1" max="15" value="3" class="w-full px-3 py-2.5 rounded-xl border border-gray-300 font-bold text-gray-800 focus:outline-none focus:border-[#06c755]" />
+          </div>
+          <div>
+            <label class="block text-xs text-gray-500 mb-1">列數（直向幾格）</label>
+            <input type="number" id="rowsInput" min="1" max="15" value="3" class="w-full px-3 py-2.5 rounded-xl border border-gray-300 font-bold text-gray-800 focus:outline-none focus:border-[#06c755]" />
+          </div>
+        </div>
+      </section>
+
+      <!-- 步驟 3：智慧去背與置中 -->
+      <section class="bg-white rounded-2xl shadow-sm p-4 sm:p-5">
+        <div class="flex items-center justify-between mb-3">
+          <div class="flex items-center gap-2">
+            <span class="w-6 h-6 rounded-full bg-[#06c755] text-white text-xs font-bold flex items-center justify-center">3</span>
+            <h2 class="font-bold text-gray-900">智慧去背與置中</h2>
+          </div>
+          <label class="relative inline-flex items-center cursor-pointer">
+            <input type="checkbox" id="removeBgToggle" class="sr-only peer" checked>
+            <div class="w-11 h-6 bg-gray-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-[#06c755]"></div>
+          </label>
+        </div>
+
+        <div class="space-y-4">
+          <div>
+            <div class="flex items-center justify-between mb-1">
+              <label class="text-xs font-medium text-gray-600">去背容許度 (Tolerance)</label>
+              <span id="toleranceVal" class="text-xs font-bold text-[#06c755] bg-green-50 px-2 py-0.5 rounded-md">30</span>
+            </div>
+            <input type="range" id="toleranceSlider" min="0" max="100" value="30" class="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer accent-[#06c755]" />
+            <p class="text-[11px] text-gray-400 mt-1">從每格四邊偵測背景色並去除（保護角色內部的眼白、牙齒與白色衣服）。</p>
+          </div>
+
+          <div class="flex flex-wrap gap-4 pt-1">
+            <label class="flex items-center gap-2 text-sm text-gray-700 cursor-pointer">
+              <input type="checkbox" id="autoCenterToggle" checked class="w-4 h-4 accent-[#06c755] rounded">
+              <span>自動裁切空白並置中</span>
+            </label>
+            <label class="flex items-center gap-2 text-sm text-gray-700 cursor-pointer">
+              <input type="checkbox" id="marginToggle" checked class="w-4 h-4 accent-[#06c755] rounded">
+              <span>保留 10px LINE 安全邊距</span>
+            </label>
+          </div>
+        </div>
+      </section>
+
+      <!-- 步驟 4：LINE 貼圖規格與自動編號 -->
+      <section class="bg-white rounded-2xl shadow-sm p-4 sm:p-5">
+        <div class="flex items-center gap-2 mb-3">
+          <span class="w-6 h-6 rounded-full bg-[#06c755] text-white text-xs font-bold flex items-center justify-center">4</span>
+          <h2 class="font-bold text-gray-900">貼圖解析度與自動編號</h2>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-4">
+          <div>
+            <label class="block text-xs text-gray-500 mb-1">1. 選擇貼圖類型</label>
+            <select id="stickerType" class="w-full px-3 py-2.5 rounded-xl border border-gray-300 bg-white font-medium text-sm focus:outline-none focus:border-[#06c755]">
+              <option value="static">靜態貼圖 (Stickers)</option>
+              <option value="animated">動態 / 音效貼圖 (Animated)</option>
+              <option value="big">大貼圖 (Big Stickers)</option>
+              <option value="emoji">表情貼 (Emoji)</option>
+              <option value="original">原尺寸不縮放</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs text-gray-500 mb-1">2. 選擇對應解析度</label>
+            <select id="stickerSize" class="w-full px-3 py-2.5 rounded-xl border border-gray-300 bg-white font-medium text-sm focus:outline-none focus:border-[#06c755]">
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs text-gray-500 mb-1">檔名前綴（留空為純數字）</label>
+            <input type="text" id="prefixInput" value="sticker_" placeholder="例如 sticker_" class="w-full px-3 py-2.5 rounded-xl border border-gray-300 text-sm focus:outline-none focus:border-[#06c755]" />
+          </div>
+          <div>
+            <label class="block text-xs text-gray-500 mb-1">起始編號（自動補零）</label>
+            <input type="number" id="startNumInput" min="0" value="1" class="w-full px-3 py-2.5 rounded-xl border border-gray-300 text-sm focus:outline-none focus:border-[#06c755]" />
+          </div>
+        </div>
+      </section>
+
+      <!-- 執行按鈕 -->
+      <button type="button" id="processBtn" disabled class="w-full py-3.5 rounded-2xl bg-[#06c755] text-white font-bold text-base shadow-md hover:bg-[#05b34c] active:scale-[0.98] transition disabled:bg-gray-300 disabled:cursor-not-allowed">
+        開始切割與去背
+      </button>
+
+      <!-- 步驟 5：切割結果預覽 -->
+      <section id="resultSection" class="bg-white rounded-2xl shadow-sm p-4 sm:p-5 hidden">
+        <div class="flex items-center justify-between mb-3">
+          <div class="flex items-center gap-2">
+            <span class="w-6 h-6 rounded-full bg-[#06c755] text-white text-xs font-bold flex items-center justify-center">5</span>
+            <h2 class="font-bold text-gray-900">切割結果預覽 (<span id="resultCount">0</span> 張)</h2>
+          </div>
+        </div>
+        <div id="resultGrid" class="grid grid-cols-2 sm:grid-cols-3 gap-3"></div>
+      </section>
+    </div>
+
+    <!-- ==================== 模式二：單圖調整解析度 (Main / Tab) ==================== -->
+    <div id="singleModePanel" class="space-y-4 hidden">
+      <!-- 步驟 1：上傳單張圖片 -->
+      <section class="bg-white rounded-2xl shadow-sm p-4 sm:p-5">
+        <div class="flex items-center gap-2 mb-3">
+          <span class="w-6 h-6 rounded-full bg-[#06c755] text-white text-xs font-bold flex items-center justify-center">1</span>
+          <h2 class="font-bold text-gray-900">上傳單張成品圖</h2>
+        </div>
+
+        <div class="border-2 border-dashed border-[#06c755] bg-green-50/40 rounded-xl p-5 text-center transition hover:bg-green-50">
+          <input type="file" id="singleFileInput" accept="image/png,image/jpeg,image/webp" class="hidden" />
+          <div id="singleUploadTrigger" class="cursor-pointer">
+            <div class="w-12 h-12 mx-auto mb-2 rounded-xl bg-green-100 text-[#06c755] flex items-center justify-center">
+              <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+              </svg>
+            </div>
+            <p class="font-semibold text-gray-800 text-sm sm:text-base">點此選取要調整解析度的單張圖片</p>
+            <p class="text-xs text-gray-500 mt-1">適合用來快速製作 Main (240×240) 與 Tab (96×74)</p>
+          </div>
+
+          <div class="mt-4 pt-3 border-t border-green-200/70 flex flex-col sm:flex-row items-center justify-center gap-2">
+            <button type="button" id="singlePasteBtn" class="inline-flex items-center justify-center gap-1.5 px-4 py-2 bg-white border border-[#06c755] text-[#06c755] rounded-lg text-sm font-semibold shadow-sm hover:bg-green-50 active:scale-95 transition w-full sm:w-auto">
+              <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+              </svg>
+              貼上剪貼簿圖片
+            </button>
+            <span class="text-xs text-gray-500">或電腦直接按 <kbd class="px-1.5 py-0.5 bg-white border border-gray-300 rounded text-[11px] font-mono">Ctrl + V</kbd> 貼上</span>
+          </div>
+        </div>
+        <p id="singleStatusMsg" class="text-xs text-center mt-2 hidden"></p>
+      </section>
+
+      <!-- 步驟 2：快速選擇目標解析度 -->
+      <section class="bg-white rounded-2xl shadow-sm p-4 sm:p-5">
+        <div class="flex items-center gap-2 mb-3">
+          <span class="w-6 h-6 rounded-full bg-[#06c755] text-white text-xs font-bold flex items-center justify-center">2</span>
+          <h2 class="font-bold text-gray-900">選擇目標解析度</h2>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 mb-4">
+          <button type="button" class="single-preset-btn py-2.5 px-2 rounded-xl border-2 border-[#06c755] bg-green-50 text-[#06c755] font-bold text-xs sm:text-sm transition" data-w="240" data-h="240" data-name="main">
+            Main 主圖<br/><span class="text-[11px] font-normal">240 × 240</span>
           </button>
-          <span class="text-xs text-gray-500">或電腦直接按 <kbd class="px-1.5 py-0.5 bg-white border border-gray-300 rounded text-[11px] font-mono">Ctrl + V</kbd> 貼上</span>
+          <button type="button" class="single-preset-btn py-2.5 px-2 rounded-xl border border-gray-200 bg-white text-gray-700 font-bold text-xs sm:text-sm transition" data-w="96" data-h="74" data-name="tab">
+            Tab 標籤圖<br/><span class="text-[11px] font-normal">96 × 74</span>
+          </button>
+          <button type="button" class="single-preset-btn py-2.5 px-2 rounded-xl border border-gray-200 bg-white text-gray-700 font-bold text-xs sm:text-sm transition" data-w="370" data-h="320" data-name="sticker">
+            靜態貼圖<br/><span class="text-[11px] font-normal">370 × 320</span>
+          </button>
+          <button type="button" class="single-preset-btn py-2.5 px-2 rounded-xl border border-gray-200 bg-white text-gray-700 font-bold text-xs sm:text-sm transition" data-w="320" data-h="270" data-name="animated">
+            動態貼圖<br/><span class="text-[11px] font-normal">320 × 270</span>
+          </button>
+          <button type="button" class="single-preset-btn py-2.5 px-2 rounded-xl border border-gray-200 bg-white text-gray-700 font-bold text-xs sm:text-sm transition" data-w="396" data-h="660" data-name="big">
+            大貼圖<br/><span class="text-[11px] font-normal">396 × 660</span>
+          </button>
+          <button type="button" class="single-preset-btn py-2.5 px-2 rounded-xl border border-gray-200 bg-white text-gray-700 font-bold text-xs sm:text-sm transition" data-w="180" data-h="180" data-name="emoji">
+            表情貼<br/><span class="text-[11px] font-normal">180 × 180</span>
+          </button>
         </div>
-      </div>
 
-      <!-- 狀態提示訊息 -->
-      <p id="statusMsg" class="text-xs text-center mt-2 hidden"></p>
-
-      <!-- 原圖預覽與切割線 -->
-      <div id="previewContainer" class="mt-4 hidden">
-        <div class="flex items-center justify-between mb-2">
-          <span class="text-xs font-medium text-gray-600">原圖切割格線預覽</span>
-          <span id="imgDimension" class="text-xs text-gray-500"></span>
-        </div>
-        <div class="relative rounded-xl overflow-hidden border border-gray-200 bg-gray-100 flex justify-center">
-          <canvas id="previewCanvas" class="max-w-full max-h-[380px] object-contain"></canvas>
-        </div>
-      </div>
-    </section>
-
-    <!-- 步驟 2：網格切割設定 -->
-    <section class="bg-white rounded-2xl shadow-sm p-4 sm:p-5">
-      <div class="flex items-center gap-2 mb-3">
-        <span class="w-6 h-6 rounded-full bg-[#06c755] text-white text-xs font-bold flex items-center justify-center">2</span>
-        <h2 class="font-bold text-gray-900">網格切割設定</h2>
-      </div>
-
-      <div class="grid grid-cols-4 gap-2 mb-4">
-        <button type="button" class="preset-btn py-2.5 rounded-xl border-2 border-[#06c755] bg-green-50 text-[#06c755] font-bold text-sm transition" data-cols="3" data-rows="3">3×3</button>
-        <button type="button" class="preset-btn py-2.5 rounded-xl border border-gray-200 bg-white text-gray-700 font-bold text-sm transition" data-cols="4" data-rows="4">4×4</button>
-        <button type="button" class="preset-btn py-2.5 rounded-xl border border-gray-200 bg-white text-gray-700 font-bold text-sm transition" data-cols="3" data-rows="2">3×2</button>
-        <button type="button" class="preset-btn py-2.5 rounded-xl border border-gray-200 bg-white text-gray-700 font-bold text-sm transition" data-cols="2" data-rows="2">2×2</button>
-      </div>
-
-      <div class="grid grid-cols-2 gap-3">
-        <div>
-          <label class="block text-xs text-gray-500 mb-1">欄數（橫向幾格）</label>
-          <input type="number" id="colsInput" min="1" max="15" value="3" class="w-full px-3 py-2.5 rounded-xl border border-gray-300 font-bold text-gray-800 focus:outline-none focus:border-[#06c755]" />
-        </div>
-        <div>
-          <label class="block text-xs text-gray-500 mb-1">列數（直向幾格）</label>
-          <input type="number" id="rowsInput" min="1" max="15" value="3" class="w-full px-3 py-2.5 rounded-xl border border-gray-300 font-bold text-gray-800 focus:outline-none focus:border-[#06c755]" />
-        </div>
-      </div>
-    </section>
-
-    <!-- 步驟 3：智慧去背與置中 -->
-    <section class="bg-white rounded-2xl shadow-sm p-4 sm:p-5">
-      <div class="flex items-center justify-between mb-3">
-        <div class="flex items-center gap-2">
-          <span class="w-6 h-6 rounded-full bg-[#06c755] text-white text-xs font-bold flex items-center justify-center">3</span>
-          <h2 class="font-bold text-gray-900">智慧去背與置中</h2>
-        </div>
-        <label class="relative inline-flex items-center cursor-pointer">
-          <input type="checkbox" id="removeBgToggle" class="sr-only peer" checked>
-          <div class="w-11 h-6 bg-gray-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-[#06c755]"></div>
-        </label>
-      </div>
-
-      <div class="space-y-4">
-        <div>
-          <div class="flex items-center justify-between mb-1">
-            <label class="text-xs font-medium text-gray-600">去背容許度 (Tolerance)</label>
-            <span id="toleranceVal" class="text-xs font-bold text-[#06c755] bg-green-50 px-2 py-0.5 rounded-md">30</span>
+        <div class="grid grid-cols-3 gap-3 mb-4">
+          <div>
+            <label class="block text-xs text-gray-500 mb-1">寬度 (px)</label>
+            <input type="number" id="singleW" min="1" max="2000" value="240" class="w-full px-3 py-2 rounded-xl border border-gray-300 font-bold text-sm focus:outline-none focus:border-[#06c755]" />
           </div>
-          <input type="range" id="toleranceSlider" min="0" max="100" value="30" class="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer accent-[#06c755]" />
-          <p class="text-[11px] text-gray-400 mt-1">從每格四邊偵測背景色並去除（保護角色內部的眼白、牙齒與白色衣服）。</p>
+          <div>
+            <label class="block text-xs text-gray-500 mb-1">高度 (px)</label>
+            <input type="number" id="singleH" min="1" max="2000" value="240" class="w-full px-3 py-2 rounded-xl border border-gray-300 font-bold text-sm focus:outline-none focus:border-[#06c755]" />
+          </div>
+          <div>
+            <label class="block text-xs text-gray-500 mb-1">輸出檔名</label>
+            <input type="text" id="singleName" value="main" class="w-full px-3 py-2 rounded-xl border border-gray-300 font-bold text-sm focus:outline-none focus:border-[#06c755]" />
+          </div>
         </div>
 
         <div class="flex flex-wrap gap-4 pt-1">
           <label class="flex items-center gap-2 text-sm text-gray-700 cursor-pointer">
-            <input type="checkbox" id="autoCenterToggle" checked class="w-4 h-4 accent-[#06c755] rounded">
+            <input type="checkbox" id="singleCenterToggle" checked class="w-4 h-4 accent-[#06c755] rounded">
             <span>自動裁切空白並置中</span>
           </label>
           <label class="flex items-center gap-2 text-sm text-gray-700 cursor-pointer">
-            <input type="checkbox" id="marginToggle" checked class="w-4 h-4 accent-[#06c755] rounded">
-            <span>保留 10px LINE 安全邊距</span>
+            <input type="checkbox" id="singleMarginToggle" class="w-4 h-4 accent-[#06c755] rounded">
+            <span>保留 6px 邊距</span>
+          </label>
+          <label class="flex items-center gap-2 text-sm text-gray-700 cursor-pointer">
+            <input type="checkbox" id="singleRemoveBgToggle" class="w-4 h-4 accent-[#06c755] rounded">
+            <span>同時執行智慧去背</span>
           </label>
         </div>
-      </div>
-    </section>
+      </section>
 
-    <!-- 步驟 4：LINE 貼圖規格與自動編號 -->
-    <section class="bg-white rounded-2xl shadow-sm p-4 sm:p-5">
-      <div class="flex items-center gap-2 mb-3">
-        <span class="w-6 h-6 rounded-full bg-[#06c755] text-white text-xs font-bold flex items-center justify-center">4</span>
-        <h2 class="font-bold text-gray-900">貼圖解析度與自動編號</h2>
-      </div>
-
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-4">
-        <div>
-          <label class="block text-xs text-gray-500 mb-1">1. 選擇貼圖類型</label>
-          <select id="stickerType" class="w-full px-3 py-2.5 rounded-xl border border-gray-300 bg-white font-medium text-sm focus:outline-none focus:border-[#06c755]">
-            <option value="static">靜態貼圖 (Stickers)</option>
-            <option value="animated">動態 / 音效貼圖 (Animated)</option>
-            <option value="big">大貼圖 (Big Stickers)</option>
-            <option value="emoji">表情貼 (Emoji)</option>
-            <option value="original">原尺寸不縮放</option>
-          </select>
+      <!-- 步驟 3：即時預覽與下載 -->
+      <section id="singleResultSection" class="bg-white rounded-2xl shadow-sm p-4 sm:p-5 hidden">
+        <div class="flex items-center justify-between mb-3">
+          <div class="flex items-center gap-2">
+            <span class="w-6 h-6 rounded-full bg-[#06c755] text-white text-xs font-bold flex items-center justify-center">3</span>
+            <h2 class="font-bold text-gray-900">調整結果預覽</h2>
+          </div>
+          <span id="singleOutInfo" class="text-xs font-mono text-gray-500"></span>
         </div>
-        <div>
-          <label class="block text-xs text-gray-500 mb-1">2. 選擇對應解析度</label>
-          <select id="stickerSize" class="w-full px-3 py-2.5 rounded-xl border border-gray-300 bg-white font-medium text-sm focus:outline-none focus:border-[#06c755]">
-          </select>
-        </div>
-      </div>
 
-      <div class="grid grid-cols-2 gap-3">
-        <div>
-          <label class="block text-xs text-gray-500 mb-1">檔名前綴（留空為純數字）</label>
-          <input type="text" id="prefixInput" value="sticker_" placeholder="例如 sticker_" class="w-full px-3 py-2.5 rounded-xl border border-gray-300 text-sm focus:outline-none focus:border-[#06c755]" />
+        <div class="flex flex-col items-center">
+          <div class="checkerboard rounded-xl border border-gray-200 p-4 mb-4 flex items-center justify-center min-h-[160px] w-full">
+            <canvas id="singleOutCanvas" class="max-w-full max-h-[280px] shadow-sm"></canvas>
+          </div>
+          <button type="button" id="singleDownloadBtn" class="w-full py-3 rounded-xl bg-[#06c755] text-white font-bold text-base shadow-md hover:bg-[#05b34c] active:scale-[0.98] transition">
+            下載 PNG 圖片
+          </button>
         </div>
-        <div>
-          <label class="block text-xs text-gray-500 mb-1">起始編號（自動補零）</label>
-          <input type="number" id="startNumInput" min="0" value="1" class="w-full px-3 py-2.5 rounded-xl border border-gray-300 text-sm focus:outline-none focus:border-[#06c755]" />
-        </div>
-      </div>
-    </section>
-
-    <!-- 執行按鈕 -->
-    <button type="button" id="processBtn" disabled class="w-full py-3.5 rounded-2xl bg-[#06c755] text-white font-bold text-base shadow-md hover:bg-[#05b34c] active:scale-[0.98] transition disabled:bg-gray-300 disabled:cursor-not-allowed">
-      開始切割與去背
-    </button>
-
-    <!-- 步驟 5：切割結果預覽 -->
-    <section id="resultSection" class="bg-white rounded-2xl shadow-sm p-4 sm:p-5 hidden">
-      <div class="flex items-center justify-between mb-3">
-        <div class="flex items-center gap-2">
-          <span class="w-6 h-6 rounded-full bg-[#06c755] text-white text-xs font-bold flex items-center justify-center">5</span>
-          <h2 class="font-bold text-gray-900">切割結果預覽 (<span id="resultCount">0</span> 張)</h2>
-        </div>
-      </div>
-
-      <div id="resultGrid" class="grid grid-cols-2 sm:grid-cols-3 gap-3"></div>
-    </section>
+      </section>
+    </div>
 
   </main>
 
-  <!-- 底部固定打包下載列 -->
+  <!-- 底部固定打包下載列（僅在多圖切割模式顯示） -->
   <div id="downloadBar" class="fixed bottom-0 left-0 right-0 bg-white/95 backdrop-blur border-t border-gray-200 p-3 z-40 hidden">
     <div class="max-w-3xl mx-auto">
       <button type="button" id="downloadZipBtn" class="w-full py-3 rounded-xl bg-gray-900 text-white font-bold text-base shadow-lg hover:bg-gray-800 active:scale-[0.98] transition flex items-center justify-center gap-2">
@@ -233,6 +357,125 @@
   </div>
 
   <script>
+    // ---------- 分頁切換 ----------
+    const tabGrid = document.getElementById('tabGrid');
+    const tabSingle = document.getElementById('tabSingle');
+    const gridModePanel = document.getElementById('gridModePanel');
+    const singleModePanel = document.getElementById('singleModePanel');
+    const downloadBar = document.getElementById('downloadBar');
+    let currentMode = 'grid';
+
+    tabGrid.addEventListener('click', () => {
+      currentMode = 'grid';
+      tabGrid.className = 'py-2 rounded-lg text-sm font-bold bg-white text-[#06c755] shadow-sm transition';
+      tabSingle.className = 'py-2 rounded-lg text-sm font-bold text-gray-600 hover:text-gray-900 transition';
+      gridModePanel.classList.remove('hidden');
+      singleModePanel.classList.add('hidden');
+      if (generatedItems.length > 0) downloadBar.classList.remove('hidden');
+    });
+
+    tabSingle.addEventListener('click', () => {
+      currentMode = 'single';
+      tabSingle.className = 'py-2 rounded-lg text-sm font-bold bg-white text-[#06c755] shadow-sm transition';
+      tabGrid.className = 'py-2 rounded-lg text-sm font-bold text-gray-600 hover:text-gray-900 transition';
+      singleModePanel.classList.remove('hidden');
+      gridModePanel.classList.add('hidden');
+      downloadBar.classList.add('hidden');
+    });
+
+    // ---------- 共用工具函式 ----------
+    function colorDist(r1, g1, b1, r2, g2, b2) {
+      return Math.sqrt((r1 - r2) ** 2 + (g1 - g2) ** 2 + (b1 - b2) ** 2);
+    }
+
+    function floodFillRemoveBg(imgData, tolerance) {
+      const { data, width, height } = imgData;
+      const visited = new Uint8Array(width * height);
+      const queue = [];
+      const maxDist = tolerance * 2.5;
+      const corners = [[0, 0], [width - 1, 0], [0, height - 1], [width - 1, height - 1]];
+
+      corners.forEach(([x, y]) => {
+        const idx = y * width + x;
+        if (!visited[idx]) {
+          const p = idx * 4;
+          if (data[p + 3] > 0) {
+            queue.push([x, y, data[p], data[p + 1], data[p + 2]]);
+            visited[idx] = 1;
+          }
+        }
+      });
+
+      let head = 0;
+      while (head < queue.length) {
+        const [x, y, br, bg, bb] = queue[head++];
+        const p = (y * width + x) * 4;
+        data[p + 3] = 0;
+
+        const neighbors = [[x - 1, y], [x + 1, y], [x, y - 1], [x, y + 1]];
+        for (const [nx, ny] of neighbors) {
+          if (nx < 0 || nx >= width || ny < 0 || ny >= height) continue;
+          const nIdx = ny * width + nx;
+          if (visited[nIdx]) continue;
+          const np = nIdx * 4;
+          if (data[np + 3] === 0) {
+            visited[nIdx] = 1;
+            continue;
+          }
+          if (colorDist(data[np], data[np + 1], data[np + 2], br, bg, bb) <= maxDist) {
+            visited[nIdx] = 1;
+            queue.push([nx, ny, br, bg, bb]);
+          }
+        }
+      }
+      return imgData;
+    }
+
+    function getBoundingBox(imgData) {
+      const { data, width, height } = imgData;
+      let minX = width, minY = height, maxX = -1, maxY = -1;
+      for (let y = 0; y < height; y++) {
+        for (let x = 0; x < width; x++) {
+          if (data[(y * width + x) * 4 + 3] > 10) {
+            if (x < minX) minX = x;
+            if (x > maxX) maxX = x;
+            if (y < minY) minY = y;
+            if (y > maxY) maxY = y;
+          }
+        }
+      }
+      if (maxX < minX || maxY < minY) return null;
+      return { x: minX, y: minY, w: maxX - minX + 1, h: maxY - minY + 1 };
+    }
+
+    function showStatus(el, text, isError = false) {
+      el.textContent = text;
+      el.className = `text-xs text-center mt-2 font-medium ${isError ? 'text-red-500' : 'text-[#06c755]'}`;
+      el.classList.remove('hidden');
+      setTimeout(() => el.classList.add('hidden'), 3500);
+    }
+
+    // ---------- 全域 Ctrl + V 貼上 ----------
+    window.addEventListener('paste', e => {
+      const items = e.clipboardData?.items;
+      if (!items) return;
+      for (const item of items) {
+        if (item.type.startsWith('image/')) {
+          const blob = item.getAsFile();
+          if (blob) {
+            e.preventDefault();
+            if (currentMode === 'grid') {
+              loadGridImageFromBlob(blob, '已從剪貼簿貼上圖片！');
+            } else {
+              loadSingleImageFromBlob(blob, '已從剪貼簿貼上圖片！');
+            }
+            return;
+          }
+        }
+      }
+    });
+
+    // ==================== 模式一：多合一圖片切割邏輯 ====================
     const SIZE_OPTIONS = {
       static: [
         { label: "370 × 320 px（官方標準上限）", w: 370, h: 320 },
@@ -284,22 +527,13 @@
     const resultSection = document.getElementById('resultSection');
     const resultGrid = document.getElementById('resultGrid');
     const resultCount = document.getElementById('resultCount');
-    const downloadBar = document.getElementById('downloadBar');
     const downloadZipBtn = document.getElementById('downloadZipBtn');
 
     let sourceImage = null;
     let generatedItems = [];
 
-    function showStatus(text, isError = false) {
-      statusMsg.textContent = text;
-      statusMsg.className = `text-xs text-center mt-2 font-medium ${isError ? 'text-red-500' : 'text-[#06c755]'}`;
-      statusMsg.classList.remove('hidden');
-      setTimeout(() => statusMsg.classList.add('hidden'), 3500);
-    }
-
     function updateSizeOptions() {
-      const type = stickerType.value;
-      const list = SIZE_OPTIONS[type] || [];
+      const list = SIZE_OPTIONS[stickerType.value] || [];
       stickerSize.innerHTML = '';
       list.forEach((opt, idx) => {
         const el = document.createElement('option');
@@ -311,15 +545,11 @@
     stickerType.addEventListener('change', updateSizeOptions);
     updateSizeOptions();
 
-    toleranceSlider.addEventListener('input', () => {
-      toleranceVal.textContent = toleranceSlider.value;
-    });
+    toleranceSlider.addEventListener('input', () => toleranceVal.textContent = toleranceSlider.value);
 
     presetBtns.forEach(btn => {
       btn.addEventListener('click', () => {
-        presetBtns.forEach(b => {
-          b.className = 'preset-btn py-2.5 rounded-xl border border-gray-200 bg-white text-gray-700 font-bold text-sm transition';
-        });
+        presetBtns.forEach(b => b.className = 'preset-btn py-2.5 rounded-xl border border-gray-200 bg-white text-gray-700 font-bold text-sm transition');
         btn.className = 'preset-btn py-2.5 rounded-xl border-2 border-[#06c755] bg-green-50 text-[#06c755] font-bold text-sm transition';
         colsInput.value = btn.dataset.cols;
         rowsInput.value = btn.dataset.rows;
@@ -327,36 +557,19 @@
       });
     });
 
-    [colsInput, rowsInput].forEach(inp => {
-      inp.addEventListener('input', drawPreviewGrid);
-    });
-
+    [colsInput, rowsInput].forEach(inp => inp.addEventListener('input', drawPreviewGrid));
     uploadTrigger.addEventListener('click', () => fileInput.click());
     fileInput.addEventListener('change', e => {
-      const file = e.target.files[0];
-      if (file) loadImageFromBlob(file, '已成功選取圖片');
+      if (e.target.files[0]) loadGridImageFromBlob(e.target.files[0], '已成功選取圖片');
     });
 
-    // 支援 Ctrl+V / Cmd+V 全域貼上圖片
-    window.addEventListener('paste', e => {
-      const items = e.clipboardData?.items;
-      if (!items) return;
-      for (const item of items) {
-        if (item.type.startsWith('image/')) {
-          const blob = item.getAsFile();
-          if (blob) {
-            e.preventDefault();
-            loadImageFromBlob(blob, '已從剪貼簿貼上圖片！');
-            return;
-          }
-        }
-      }
-    });
-
-    // 支援點擊「貼上剪貼簿圖片」按鈕（手機友善）
     pasteBtn.addEventListener('click', async () => {
+      await readClipboardToCallback(blob => loadGridImageFromBlob(blob, '已從剪貼簿貼上圖片！'), statusMsg);
+    });
+
+    async function readClipboardToCallback(onImage, msgEl) {
       if (!navigator.clipboard || !navigator.clipboard.read) {
-        showStatus('此瀏覽器不支援按鈕貼上，請直接使用 Ctrl+V 或點上方選取檔案', true);
+        showStatus(msgEl, '此瀏覽器不支援按鈕貼上，請直接使用 Ctrl+V 或點上方選取檔案', true);
         return;
       }
       try {
@@ -364,18 +577,17 @@
         for (const item of clipboardItems) {
           const imageType = item.types.find(t => t.startsWith('image/'));
           if (imageType) {
-            const blob = await item.getType(imageType);
-            loadImageFromBlob(blob, '已從剪貼簿貼上圖片！');
+            onImage(await item.getType(imageType));
             return;
           }
         }
-        showStatus('剪貼簿裡目前沒有圖片喔，請先複製圖片後再貼上', true);
+        showStatus(msgEl, '剪貼簿裡目前沒有圖片喔，請先複製圖片後再貼上', true);
       } catch (err) {
-        showStatus('無法讀取剪貼簿，請確認已允許權限，或直接使用 Ctrl+V', true);
+        showStatus(msgEl, '無法讀取剪貼簿，請確認已允許權限，或直接使用 Ctrl+V', true);
       }
-    });
+    }
 
-    function loadImageFromBlob(blob, successMessage) {
+    function loadGridImageFromBlob(blob, msg) {
       const url = URL.createObjectURL(blob);
       const img = new Image();
       img.onload = () => {
@@ -384,11 +596,7 @@
         previewContainer.classList.remove('hidden');
         processBtn.disabled = false;
         drawPreviewGrid();
-        showStatus(successMessage);
-        URL.revokeObjectURL(url);
-      };
-      img.onerror = () => {
-        showStatus('圖片讀取失敗，請換一張圖片試試', true);
+        showStatus(statusMsg, msg);
         URL.revokeObjectURL(url);
       };
       img.src = url;
@@ -396,110 +604,24 @@
 
     function drawPreviewGrid() {
       if (!sourceImage) return;
-      const w = sourceImage.naturalWidth;
-      const h = sourceImage.naturalHeight;
-      previewCanvas.width = w;
-      previewCanvas.height = h;
+      const w = sourceImage.naturalWidth, h = sourceImage.naturalHeight;
+      previewCanvas.width = w; previewCanvas.height = h;
       const ctx = previewCanvas.getContext('2d');
       ctx.clearRect(0, 0, w, h);
       ctx.drawImage(sourceImage, 0, 0);
 
       const cols = Math.max(1, parseInt(colsInput.value) || 1);
       const rows = Math.max(1, parseInt(rowsInput.value) || 1);
-
       ctx.strokeStyle = '#06c755';
       ctx.lineWidth = Math.max(2, Math.round(Math.min(w, h) / 250));
       ctx.setLineDash([ctx.lineWidth * 3, ctx.lineWidth * 2]);
 
       for (let c = 1; c < cols; c++) {
-        const x = (w / cols) * c;
-        ctx.beginPath();
-        ctx.moveTo(x, 0);
-        ctx.lineTo(x, h);
-        ctx.stroke();
+        ctx.beginPath(); ctx.moveTo((w / cols) * c, 0); ctx.lineTo((w / cols) * c, h); ctx.stroke();
       }
       for (let r = 1; r < rows; r++) {
-        const y = (h / rows) * r;
-        ctx.beginPath();
-        ctx.moveTo(0, y);
-        ctx.lineTo(w, y);
-        ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(0, (h / rows) * r); ctx.lineTo(w, (h / rows) * r); ctx.stroke();
       }
-    }
-
-    function colorDist(r1, g1, b1, r2, g2, b2) {
-      return Math.sqrt((r1 - r2) ** 2 + (g1 - g2) ** 2 + (b1 - b2) ** 2);
-    }
-
-    function floodFillRemoveBg(imgData, tolerance) {
-      const { data, width, height } = imgData;
-      const visited = new Uint8Array(width * height);
-      const queue = [];
-
-      const maxDist = tolerance * 2.5;
-      const corners = [
-        [0, 0],
-        [width - 1, 0],
-        [0, height - 1],
-        [width - 1, height - 1]
-      ];
-
-      corners.forEach(([x, y]) => {
-        const idx = y * width + x;
-        if (!visited[idx]) {
-          const p = idx * 4;
-          if (data[p + 3] > 0) {
-            queue.push([x, y, data[p], data[p + 1], data[p + 2]]);
-            visited[idx] = 1;
-          }
-        }
-      });
-
-      let head = 0;
-      while (head < queue.length) {
-        const [x, y, br, bg, bb] = queue[head++];
-        const p = (y * width + x) * 4;
-        data[p + 3] = 0;
-
-        const neighbors = [
-          [x - 1, y],
-          [x + 1, y],
-          [x, y - 1],
-          [x, y + 1]
-        ];
-        for (const [nx, ny] of neighbors) {
-          if (nx < 0 || nx >= width || ny < 0 || ny >= height) continue;
-          const nIdx = ny * width + nx;
-          if (visited[nIdx]) continue;
-          const np = nIdx * 4;
-          if (data[np + 3] === 0) {
-            visited[nIdx] = 1;
-            continue;
-          }
-          if (colorDist(data[np], data[np + 1], data[np + 2], br, bg, bb) <= maxDist) {
-            visited[nIdx] = 1;
-            queue.push([nx, ny, br, bg, bb]);
-          }
-        }
-      }
-      return imgData;
-    }
-
-    function getBoundingBox(imgData) {
-      const { data, width, height } = imgData;
-      let minX = width, minY = height, maxX = -1, maxY = -1;
-      for (let y = 0; y < height; y++) {
-        for (let x = 0; x < width; x++) {
-          if (data[(y * width + x) * 4 + 3] > 10) {
-            if (x < minX) minX = x;
-            if (x > maxX) maxX = x;
-            if (y < minY) minY = y;
-            if (y > maxY) maxY = y;
-          }
-        }
-      }
-      if (maxX < minX || maxY < minY) return null;
-      return { x: minX, y: minY, w: maxX - minX + 1, h: maxY - minY + 1 };
     }
 
     processBtn.addEventListener('click', () => {
@@ -512,14 +634,12 @@
       const tolerance = parseInt(toleranceSlider.value) || 30;
       const doCenter = autoCenterToggle.checked;
       const useMargin = marginToggle.checked;
-
       const selectedOpt = SIZE_OPTIONS[stickerType.value][stickerSize.value];
       const prefix = prefixInput.value;
       const startNum = Math.max(0, parseInt(startNumInput.value) || 1);
 
       generatedItems = [];
       resultGrid.innerHTML = '';
-
       const total = cols * rows;
       const padLen = Math.max(2, String(startNum + total - 1).length);
 
@@ -527,8 +647,7 @@
       for (let r = 0; r < rows; r++) {
         for (let c = 0; c < cols; c++) {
           const tempCanvas = document.createElement('canvas');
-          tempCanvas.width = cellW;
-          tempCanvas.height = cellH;
+          tempCanvas.width = cellW; tempCanvas.height = cellH;
           const tCtx = tempCanvas.getContext('2d');
           tCtx.drawImage(sourceImage, c * cellW, r * cellH, cellW, cellH, 0, 0, cellW, cellH);
 
@@ -547,8 +666,7 @@
           const outCanvas = document.createElement('canvas');
           let outW = selectedOpt.w > 0 ? selectedOpt.w : cropBox.w;
           let outH = selectedOpt.h > 0 ? selectedOpt.h : cropBox.h;
-          outCanvas.width = outW;
-          outCanvas.height = outH;
+          outCanvas.width = outW; outCanvas.height = outH;
           const oCtx = outCanvas.getContext('2d');
 
           if (selectedOpt.w > 0) {
@@ -558,17 +676,13 @@
             const scale = Math.min(availW / cropBox.w, availH / cropBox.h);
             const drawW = Math.round(cropBox.w * scale);
             const drawH = Math.round(cropBox.h * scale);
-            const dx = Math.round((outW - drawW) / 2);
-            const dy = Math.round((outH - drawH) / 2);
-            oCtx.drawImage(tempCanvas, cropBox.x, cropBox.y, cropBox.w, cropBox.h, dx, dy, drawW, drawH);
+            oCtx.drawImage(tempCanvas, cropBox.x, cropBox.y, cropBox.w, cropBox.h, Math.round((outW - drawW) / 2), Math.round((outH - drawH) / 2), drawW, drawH);
           } else {
             oCtx.drawImage(tempCanvas, cropBox.x, cropBox.y, cropBox.w, cropBox.h, 0, 0, outW, outH);
           }
 
-          const fileNum = String(startNum + index).padStart(padLen, '0');
-          const fileName = `${prefix}${fileNum}.png`;
+          const fileName = `${prefix}${String(startNum + index).padStart(padLen, '0')}.png`;
           const dataUrl = outCanvas.toDataURL('image/png');
-
           generatedItems.push({ fileName, dataUrl });
 
           const card = document.createElement('div');
@@ -587,7 +701,7 @@
 
       resultCount.textContent = generatedItems.length;
       resultSection.classList.remove('hidden');
-      downloadBar.classList.remove('hidden');
+      if (currentMode === 'grid') downloadBar.classList.remove('hidden');
       resultSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
     });
 
@@ -595,30 +709,122 @@
       if (generatedItems.length === 0) return;
       downloadZipBtn.disabled = true;
       downloadZipBtn.textContent = '正在打包 ZIP...';
-
       const zip = new JSZip();
-      generatedItems.forEach(item => {
-        const base64Data = item.dataUrl.split(',')[1];
-        zip.file(item.fileName, base64Data, { base64: true });
-      });
-
+      generatedItems.forEach(item => zip.file(item.fileName, item.dataUrl.split(',')[1], { base64: true }));
       const blob = await zip.generateAsync({ type: 'blob' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
-      a.href = url;
-      a.download = 'line_stickers.zip';
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
+      a.href = url; a.download = 'line_stickers.zip';
+      document.body.appendChild(a); a.click(); document.body.removeChild(a);
       URL.revokeObjectURL(url);
-
       downloadZipBtn.disabled = false;
-      downloadZipBtn.innerHTML = `
-        <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
-        </svg>
-        一鍵打包下載 ZIP
-      `;
+      downloadZipBtn.innerHTML = `一鍵打包下載 ZIP`;
+    });
+
+    // ==================== 模式二：單圖調整解析度 (Main / Tab) 邏輯 ====================
+    const singleFileInput = document.getElementById('singleFileInput');
+    const singleUploadTrigger = document.getElementById('singleUploadTrigger');
+    const singlePasteBtn = document.getElementById('singlePasteBtn');
+    const singleStatusMsg = document.getElementById('singleStatusMsg');
+    const singlePresetBtns = document.querySelectorAll('.single-preset-btn');
+    const singleW = document.getElementById('singleW');
+    const singleH = document.getElementById('singleH');
+    const singleName = document.getElementById('singleName');
+    const singleCenterToggle = document.getElementById('singleCenterToggle');
+    const singleMarginToggle = document.getElementById('singleMarginToggle');
+    const singleRemoveBgToggle = document.getElementById('singleRemoveBgToggle');
+    const singleResultSection = document.getElementById('singleResultSection');
+    const singleOutCanvas = document.getElementById('singleOutCanvas');
+    const singleOutInfo = document.getElementById('singleOutInfo');
+    const singleDownloadBtn = document.getElementById('singleDownloadBtn');
+
+    let singleSourceImage = null;
+
+    singleUploadTrigger.addEventListener('click', () => singleFileInput.click());
+    singleFileInput.addEventListener('change', e => {
+      if (e.target.files[0]) loadSingleImageFromBlob(e.target.files[0], '已成功選取圖片');
+    });
+    singlePasteBtn.addEventListener('click', async () => {
+      await readClipboardToCallback(blob => loadSingleImageFromBlob(blob, '已從剪貼簿貼上圖片！'), singleStatusMsg);
+    });
+
+    function loadSingleImageFromBlob(blob, msg) {
+      const url = URL.createObjectURL(blob);
+      const img = new Image();
+      img.onload = () => {
+        singleSourceImage = img;
+        singleResultSection.classList.remove('hidden');
+        renderSingleImage();
+        showStatus(singleStatusMsg, msg);
+        URL.revokeObjectURL(url);
+      };
+      img.src = url;
+    }
+
+    singlePresetBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        singlePresetBtns.forEach(b => b.className = 'single-preset-btn py-2.5 px-2 rounded-xl border border-gray-200 bg-white text-gray-700 font-bold text-xs sm:text-sm transition');
+        btn.className = 'single-preset-btn py-2.5 px-2 rounded-xl border-2 border-[#06c755] bg-green-50 text-[#06c755] font-bold text-xs sm:text-sm transition';
+        singleW.value = btn.dataset.w;
+        singleH.value = btn.dataset.h;
+        singleName.value = btn.dataset.name;
+        renderSingleImage();
+      });
+    });
+
+    [singleW, singleH, singleName, singleCenterToggle, singleMarginToggle, singleRemoveBgToggle].forEach(el => {
+      el.addEventListener('input', renderSingleImage);
+      el.addEventListener('change', renderSingleImage);
+    });
+
+    function renderSingleImage() {
+      if (!singleSourceImage) return;
+      const w = singleSourceImage.naturalWidth;
+      const h = singleSourceImage.naturalHeight;
+      const tempCanvas = document.createElement('canvas');
+      tempCanvas.width = w; tempCanvas.height = h;
+      const tCtx = tempCanvas.getContext('2d');
+      tCtx.drawImage(singleSourceImage, 0, 0);
+
+      let imgData = tCtx.getImageData(0, 0, w, h);
+      if (singleRemoveBgToggle.checked) {
+        imgData = floodFillRemoveBg(imgData, 30);
+        tCtx.putImageData(imgData, 0, 0);
+      }
+
+      let cropBox = { x: 0, y: 0, w, h };
+      if (singleCenterToggle.checked) {
+        const box = getBoundingBox(imgData);
+        if (box) cropBox = box;
+      }
+
+      const targetW = Math.max(1, parseInt(singleW.value) || 240);
+      const targetH = Math.max(1, parseInt(singleH.value) || 240);
+      const margin = singleMarginToggle.checked ? 6 : 0;
+      const availW = Math.max(1, targetW - margin * 2);
+      const availH = Math.max(1, targetH - margin * 2);
+      const scale = Math.min(availW / cropBox.w, availH / cropBox.h);
+      const drawW = Math.round(cropBox.w * scale);
+      const drawH = Math.round(cropBox.h * scale);
+
+      singleOutCanvas.width = targetW;
+      singleOutCanvas.height = targetH;
+      const oCtx = singleOutCanvas.getContext('2d');
+      oCtx.clearRect(0, 0, targetW, targetH);
+      oCtx.drawImage(tempCanvas, cropBox.x, cropBox.y, cropBox.w, cropBox.h, Math.round((targetW - drawW) / 2), Math.round((targetH - drawH) / 2), drawW, drawH);
+
+      const cleanName = (singleName.value.trim() || 'resized').replace(/\.png$/i, '');
+      singleOutInfo.textContent = `${cleanName}.png (${targetW} × ${targetH} px)`;
+      singleDownloadBtn.textContent = `下載 ${cleanName}.png`;
+    }
+
+    singleDownloadBtn.addEventListener('click', () => {
+      if (!singleSourceImage) return;
+      const cleanName = (singleName.value.trim() || 'resized').replace(/\.png$/i, '');
+      const a = document.createElement('a');
+      a.href = singleOutCanvas.toDataURL('image/png');
+      a.download = `${cleanName}.png`;
+      document.body.appendChild(a); a.click(); document.body.removeChild(a);
     });
   </script>
 </body>
