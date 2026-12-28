@@ -1,0 +1,865 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>多合一圖片切割與 LINE 貼圖製作器</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- JSZip CDN for ZIP packaging -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+    <!-- Google Fonts: Inter & Noto Sans TC -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Inter"', '"Noto Sans TC"', 'sans-serif'],
+                    },
+                    colors: {
+                        line: {
+                            50: '#ecfdf5',
+                            100: '#d1fae5',
+                            500: '#06C755',
+                            600: '#05b34c',
+                            700: '#04943f',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* 透明背景棋盤格樣式 */
+        .checkerboard {
+            background-color: #ffffff;
+            background-image:
+                linear-gradient(45deg, #e2e8f0 25%, transparent 25%),
+                linear-gradient(-45deg, #e2e8f0 25%, transparent 25%),
+                linear-gradient(45deg, transparent 75%, #e2e8f0 75%),
+                linear-gradient(-45deg, transparent 75%, #e2e8f0 75%);
+            background-size: 14px 14px;
+            background-position: 0 0, 0 7px, 7px -7px, -7px 0px;
+        }
+        /* 手機友善滑桿樣式 */
+        input[type="range"] {
+            accent-color: #06C755;
+            height: 6px;
+        }
+        /* 隱藏 iOS 點擊高亮 */
+        button, label, input, select {
+            -webkit-tap-highlight-color: transparent;
+        }
+        /* 避免手機橫向捲動 */
+        html, body {
+            overflow-x: hidden;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col pb-24 lg:pb-10">
+
+    <!-- 頂部導覽列 -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
+        <div class="max-w-5xl mx-auto px-4 h-16 flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0">
+                <div class="w-10 h-10 rounded-xl bg-line-500 text-white flex items-center justify-center shadow-sm shrink-0">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                        <rect x="3" y="3" width="7" height="7" rx="1.5"/>
+                        <rect x="14" y="3" width="7" height="7" rx="1.5"/>
+                        <rect x="3" y="14" width="7" height="7" rx="1.5"/>
+                        <rect x="14" y="14" width="7" height="7" rx="1.5"/>
+                    </svg>
+                </div>
+                <div class="truncate">
+                    <h1 class="text-base sm:text-lg font-bold text-slate-900 truncate leading-tight">多合一圖片切割與 LINE 貼圖製作器</h1>
+                    <p class="text-[11px] sm:text-xs text-slate-500 truncate">手機優化 • 智慧去背 • 自動置中 • 批次編號</p>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- 訊息提示 Toast -->
+    <div id="toast" class="fixed top-20 left-1/2 -translate-x-1/2 z-50 w-[90%] max-w-sm transform -translate-y-4 opacity-0 transition-all duration-300 pointer-events-none">
+        <div class="bg-slate-900/95 text-white px-4 py-3 rounded-2xl shadow-xl text-sm font-medium flex items-center justify-center gap-2 backdrop-blur">
+            <span id="toastIcon">✅</span>
+            <span id="toastMsg">訊息內容</span>
+        </div>
+    </div>
+
+    <!-- 主內容區 -->
+    <main class="max-w-5xl w-full mx-auto px-4 py-5 space-y-5 flex-1">
+
+        <!-- 步驟 1：選取圖片與即時格線預覽 -->
+        <section class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm space-y-4">
+            <div class="flex items-center justify-between">
+                <h2 class="text-base font-bold text-slate-900 flex items-center gap-2">
+                    <span class="w-6 h-6 rounded-full bg-line-500 text-white text-xs flex items-center justify-center font-bold">1</span>
+                    上傳圖片與格線對齊
+                </h2>
+                <button id="btnClearImg" type="button" class="hidden px-3 py-1.5 rounded-lg bg-rose-50 text-rose-600 text-xs font-semibold active:scale-95 transition">
+                    清除重選
+                </button>
+            </div>
+
+            <!-- 上傳按鈕區（支援手機相簿 / 檔案） -->
+            <label id="dropZone" class="flex flex-col items-center justify-center border-2 border-dashed border-slate-300 hover:border-line-500 active:bg-line-50 rounded-2xl p-6 text-center cursor-pointer transition bg-slate-50/70">
+                <input id="fileInput" type="file" accept="image/*" class="hidden">
+                <div class="w-12 h-12 rounded-2xl bg-line-100 text-line-600 flex items-center justify-center mb-3">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+                    </svg>
+                </div>
+                <span class="text-sm font-bold text-slate-800">點此從「相簿」或「檔案」選取圖片</span>
+                <span class="text-xs text-slate-500 mt-1">支援 PNG、JPG、WebP（純本地端處理不消耗流量）</span>
+            </label>
+
+            <!-- 圖片資訊與即時格線畫布 -->
+            <div id="previewArea" class="hidden space-y-3">
+                <div class="flex items-center justify-between text-xs text-slate-600 bg-slate-100 px-3.5 py-2 rounded-xl">
+                    <span id="sourceName" class="font-medium truncate max-w-[60%]">image.png</span>
+                    <span id="sourceDim" class="font-mono font-semibold shrink-0">0 × 0 px</span>
+                </div>
+                <div class="bg-slate-100 rounded-2xl p-2 flex justify-center overflow-hidden">
+                    <canvas id="sourceCanvas" class="max-w-full max-h-[420px] h-auto rounded-xl shadow-sm checkerboard"></canvas>
+                </div>
+                <p class="text-xs text-slate-500 text-center">綠色虛線為實際切割位置，請在下方調整欄列數以對齊圖片</p>
+            </div>
+        </section>
+
+        <!-- 步驟 2：網格切割設定 -->
+        <section class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm space-y-4">
+            <h2 class="text-base font-bold text-slate-900 flex items-center gap-2">
+                <span class="w-6 h-6 rounded-full bg-line-500 text-white text-xs flex items-center justify-center font-bold">2</span>
+                網格切割設定
+            </h2>
+
+            <!-- 快速預設按鈕 -->
+            <div class="grid grid-cols-4 gap-2" id="gridPresets">
+                <button type="button" data-c="3" data-r="3" class="preset-btn py-3 text-sm font-bold rounded-xl border-2 border-line-500 bg-line-50 text-line-700 active:scale-95 transition">3×3</button>
+                <button type="button" data-c="4" data-r="4" class="preset-btn py-3 text-sm font-bold rounded-xl border-2 border-slate-200 bg-white text-slate-700 active:scale-95 transition">4×4</button>
+                <button type="button" data-c="3" data-r="2" class="preset-btn py-3 text-sm font-bold rounded-xl border-2 border-slate-200 bg-white text-slate-700 active:scale-95 transition">3×2</button>
+                <button type="button" data-c="2" data-r="2" class="preset-btn py-3 text-sm font-bold rounded-xl border-2 border-slate-200 bg-white text-slate-700 active:scale-95 transition">2×2</button>
+            </div>
+
+            <!-- 自訂欄列 -->
+            <div class="grid grid-cols-2 gap-3">
+                <div>
+                    <label for="inputCols" class="block text-xs font-semibold text-slate-600 mb-1.5">欄數 (橫向幾格)</label>
+                    <input id="inputCols" type="number" inputmode="numeric" min="1" max="15" value="3" class="w-full px-3.5 py-2.5 text-base font-semibold border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-line-500">
+                </div>
+                <div>
+                    <label for="inputRows" class="block text-xs font-semibold text-slate-600 mb-1.5">列數 (直向幾格)</label>
+                    <input id="inputRows" type="number" inputmode="numeric" min="1" max="15" value="3" class="w-full px-3.5 py-2.5 text-base font-semibold border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-line-500">
+                </div>
+            </div>
+        </section>
+
+        <!-- 步驟 3：智慧邊緣去背 & 自動裁切置中 -->
+        <section class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm space-y-5">
+            <div class="flex items-center justify-between">
+                <h2 class="text-base font-bold text-slate-900 flex items-center gap-2">
+                    <span class="w-6 h-6 rounded-full bg-line-500 text-white text-xs flex items-center justify-center font-bold">3</span>
+                    智慧去背與置中
+                </h2>
+                <label class="relative inline-flex items-center cursor-pointer">
+                    <input id="toggleRemoveBg" type="checkbox" checked class="sr-only peer">
+                    <div class="w-12 h-7 bg-slate-200 rounded-full peer peer-checked:after:translate-x-5 peer-checked:after:border-white after:content-[''] after:absolute after:top-[3px] after:left-[3px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-[22px] after:w-[22px] after:transition-all peer-checked:bg-line-500"></div>
+                </label>
+            </div>
+
+            <div id="bgControls" class="space-y-4">
+                <div>
+                    <div class="flex justify-between items-center mb-2">
+                        <label for="inputTolerance" class="text-sm font-semibold text-slate-700">去背容許度 (Tolerance)</label>
+                        <span id="valTolerance" class="text-sm font-bold text-line-600 bg-line-50 px-2.5 py-0.5 rounded-lg">30</span>
+                    </div>
+                    <input id="inputTolerance" type="range" min="0" max="100" value="30" class="w-full cursor-pointer">
+                    <p class="text-xs text-slate-500 mt-1.5">從每格四個邊緣執行洪泛去背，可保護角色內部的眼白與牙齒。</p>
+                </div>
+            </div>
+
+            <div class="border-t border-slate-100 pt-4 space-y-3">
+                <label class="flex items-center gap-3 p-3 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer active:bg-slate-100">
+                    <input id="toggleAutoTrim" type="checkbox" checked class="w-5 h-5 rounded accent-line-500 shrink-0">
+                    <span class="text-sm font-medium text-slate-800">自動裁切空白邊緣，等比例放大置中</span>
+                </label>
+                <label class="flex items-center gap-3 p-3 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer active:bg-slate-100">
+                    <input id="toggleSafeMargin" type="checkbox" checked class="w-5 h-5 rounded accent-line-500 shrink-0">
+                    <span class="text-sm font-medium text-slate-800">啟用 LINE 安全邊距 (10 px 內縮)</span>
+                </label>
+            </div>
+        </section>
+
+        <!-- 步驟 4：兩段式 LINE 貼圖格式與自動編號 -->
+        <section class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm space-y-4">
+            <h2 class="text-base font-bold text-slate-900 flex items-center gap-2">
+                <span class="w-6 h-6 rounded-full bg-line-500 text-white text-xs flex items-center justify-center font-bold">4</span>
+                LINE 貼圖規格與檔名編號
+            </h2>
+
+            <!-- 兩段式聯動選單 -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                    <label for="selectType" class="block text-xs font-semibold text-slate-600 mb-1.5">第一層：貼圖類型</label>
+                    <select id="selectType" class="w-full px-3.5 py-3 text-sm font-semibold border border-slate-300 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-line-500">
+                        <option value="static">靜態貼圖 (Stickers)</option>
+                        <option value="animated">動態 / 音效貼圖 (Animated)</option>
+                        <option value="big">大貼圖 (Big Stickers)</option>
+                        <option value="emoji">表情貼 (Emoji)</option>
+                        <option value="original">原尺寸不縮放</option>
+                    </select>
+                </div>
+                <div>
+                    <label for="selectResolution" class="block text-xs font-semibold text-slate-600 mb-1.5">第二層：可用解析度</label>
+                    <select id="selectResolution" class="w-full px-3.5 py-3 text-sm font-semibold border border-slate-300 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-line-500">
+                        <!-- 由 JS 動態填入 -->
+                    </select>
+                </div>
+            </div>
+
+            <!-- 檔名前綴與起始編號 -->
+            <div class="grid grid-cols-2 gap-3 pt-1">
+                <div>
+                    <label for="inputPrefix" class="block text-xs font-semibold text-slate-600 mb-1.5">檔名前綴 (可清空)</label>
+                    <input id="inputPrefix" type="text" value="sticker_" placeholder="清空即為純數字" class="w-full px-3.5 py-2.5 text-sm font-medium border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-line-500">
+                </div>
+                <div>
+                    <label for="inputStartNum" class="block text-xs font-semibold text-slate-600 mb-1.5">起始編號</label>
+                    <input id="inputStartNum" type="number" inputmode="numeric" min="0" max="999" value="1" class="w-full px-3.5 py-2.5 text-sm font-semibold border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-line-500">
+                </div>
+            </div>
+            <div class="flex items-center justify-between text-xs bg-slate-50 px-3.5 py-2 rounded-xl border border-slate-100">
+                <span class="text-slate-500">輸出檔名預覽（自動補零至兩位數）：</span>
+                <span id="filenamePreview" class="font-mono font-bold text-slate-800">sticker_01.png</span>
+            </div>
+        </section>
+
+        <!-- 步驟 5：切割結果預覽與下載 -->
+        <section class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <h2 class="text-base font-bold text-slate-900 flex items-center gap-2">
+                    <span class="w-6 h-6 rounded-full bg-line-500 text-white text-xs flex items-center justify-center font-bold">5</span>
+                    切割結果預覽 (<span id="resultCount">0</span> 張)
+                </h2>
+                <button id="btnZipInline" type="button" disabled class="hidden sm:inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-line-500 hover:bg-line-600 disabled:bg-slate-300 text-white text-sm font-bold shadow-sm active:scale-95 transition">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3"/>
+                    </svg>
+                    一鍵打包下載 ZIP
+                </button>
+            </div>
+
+            <!-- 空狀態 -->
+            <div id="resultsEmpty" class="border-2 border-dashed border-slate-200 rounded-2xl py-12 px-4 text-center text-slate-400 text-sm">
+                請先在上方選取多合一圖片，系統將自動為您完成去背、裁切與置中。
+            </div>
+
+            <!-- 結果卡片網格 -->
+            <div id="resultsGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 sm:gap-4"></div>
+
+            <!-- 折疊式：手機下載檔案位置提示 -->
+            <details class="mt-4 bg-slate-50 border border-slate-200 rounded-2xl overflow-hidden group">
+                <summary class="px-4 py-3 text-sm font-bold text-slate-700 cursor-pointer flex items-center justify-between select-none">
+                    <span>📱 手機下載後檔案在哪裡？</span>
+                    <svg class="w-4 h-4 text-slate-500 transition-transform group-open:rotate-180" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/>
+                    </svg>
+                </summary>
+                <div class="px-4 pb-4 pt-1 text-xs text-slate-600 space-y-2 border-t border-slate-200 leading-relaxed">
+                    <p><strong>iPhone (Safari / Chrome)：</strong>請開啟內建「<strong>檔案</strong>」App →「瀏覽」→「<strong>下載項目</strong>」。點擊 <code>line_stickers.zip</code> 即可自動解壓縮；若是單張 PNG 則可直接點「儲存影像」存入相簿。</p>
+                    <p><strong>Android 手機 (Chrome)：</strong>請開啟「<strong>檔案管理</strong>」或「<strong>Files</strong>」App →「<strong>Download (下載內容)</strong>」資料夾，即可找到下載的 PNG 或 ZIP 壓縮檔。</p>
+                </div>
+            </details>
+        </section>
+    </main>
+
+    <!-- 手機底部固定一鍵打包下載按鈕 -->
+    <div class="fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur border-t border-slate-200 p-3 lg:hidden shadow-[0_-4px_12px_rgba(0,0,0,0.06)]">
+        <button id="btnZipFixed" type="button" disabled class="w-full py-3.5 rounded-2xl bg-line-500 hover:bg-line-600 disabled:bg-slate-300 text-white font-bold text-base flex items-center justify-center gap-2 shadow-sm active:scale-[0.98] transition">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3"/>
+            </svg>
+            一鍵打包下載 ZIP
+        </button>
+    </div>
+
+    <script>
+        // ===========================
+        // LINE 貼圖兩段式規格定義
+        // ===========================
+        const STICKER_PRESETS = {
+            static: [
+                { value: '370x320', label: '370 × 320 px (標準上限)' },
+                { value: '320x320', label: '320 × 320 px (正方形)' },
+                { value: '240x240', label: '240 × 240 px (Main 主圖)' },
+                { value: '96x74',   label: '96 × 74 px (Tab 標籤圖)' }
+            ],
+            animated: [
+                { value: '320x270', label: '320 × 270 px (動態標準上限)' },
+                { value: '270x270', label: '270 × 270 px (正方形)' },
+                { value: '240x240', label: '240 × 240 px (Main 主圖)' },
+                { value: '96x74',   label: '96 × 74 px (Tab 標籤圖)' }
+            ],
+            big: [
+                { value: '396x660', label: '396 × 660 px (大貼圖上限)' },
+                { value: '396x396', label: '396 × 396 px (正方形大貼圖)' },
+                { value: '240x240', label: '240 × 240 px (Main 主圖)' },
+                { value: '96x74',   label: '96 × 74 px (Tab 標籤圖)' }
+            ],
+            emoji: [
+                { value: '180x180', label: '180 × 180 px (表情貼標準)' },
+                { value: '96x74',   label: '96 × 74 px (Tab 標籤圖)' }
+            ],
+            original: [
+                { value: 'original', label: '原尺寸不縮放' }
+            ]
+        };
+
+        // 全域狀態
+        const state = {
+            img: null,
+            cols: 3,
+            rows: 3,
+            removeBg: true,
+            tolerance: 30,
+            autoTrim: true,
+            safeMargin: true,
+            stickerType: 'static',
+            resolution: '370x320',
+            prefix: 'sticker_',
+            startNum: 1,
+            processedItems: []
+        };
+
+        // DOM 元素參照
+        const el = {
+            fileInput: document.getElementById('fileInput'),
+            dropZone: document.getElementById('dropZone'),
+            btnClearImg: document.getElementById('btnClearImg'),
+            previewArea: document.getElementById('previewArea'),
+            sourceName: document.getElementById('sourceName'),
+            sourceDim: document.getElementById('sourceDim'),
+            sourceCanvas: document.getElementById('sourceCanvas'),
+            inputCols: document.getElementById('inputCols'),
+            inputRows: document.getElementById('inputRows'),
+            toggleRemoveBg: document.getElementById('toggleRemoveBg'),
+            bgControls: document.getElementById('bgControls'),
+            inputTolerance: document.getElementById('inputTolerance'),
+            valTolerance: document.getElementById('valTolerance'),
+            toggleAutoTrim: document.getElementById('toggleAutoTrim'),
+            toggleSafeMargin: document.getElementById('toggleSafeMargin'),
+            selectType: document.getElementById('selectType'),
+            selectResolution: document.getElementById('selectResolution'),
+            inputPrefix: document.getElementById('inputPrefix'),
+            inputStartNum: document.getElementById('inputStartNum'),
+            filenamePreview: document.getElementById('filenamePreview'),
+            resultCount: document.getElementById('resultCount'),
+            resultsEmpty: document.getElementById('resultsEmpty'),
+            resultsGrid: document.getElementById('resultsGrid'),
+            btnZipInline: document.getElementById('btnZipInline'),
+            btnZipFixed: document.getElementById('btnZipFixed'),
+            toast: document.getElementById('toast'),
+            toastIcon: document.getElementById('toastIcon'),
+            toastMsg: document.getElementById('toastMsg')
+        };
+
+        // Toast 提示
+        let toastTimer = null;
+        function showToast(msg, icon = '✅') {
+            el.toastMsg.textContent = msg;
+            el.toastIcon.textContent = icon;
+            el.toast.classList.remove('-translate-y-4', 'opacity-0');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                el.toast.classList.add('-translate-y-4', 'opacity-0');
+            }, 2400);
+        }
+
+        // 更新第二層解析度選單
+        function populateResolutions() {
+            const list = STICKER_PRESETS[state.stickerType] || STICKER_PRESETS.static;
+            el.selectResolution.innerHTML = '';
+            list.forEach(item => {
+                const opt = document.createElement('option');
+                opt.value = item.value;
+                opt.textContent = item.label;
+                el.selectResolution.appendChild(opt);
+            });
+            state.resolution = list[0].value;
+        }
+
+        // 格式化輸出檔名 (自動補零至兩位數)
+        function formatFilename(seqIndex) {
+            const num = state.startNum + seqIndex;
+            const numStr = String(num).padStart(2, '0');
+            return `${state.prefix}${numStr}.png`;
+        }
+
+        function updateFilenamePreview() {
+            el.filenamePreview.textContent = formatFilename(0);
+        }
+
+        // 防抖動重繪
+        let timer = null;
+        function scheduleProcess(delay = 80) {
+            clearTimeout(timer);
+            timer = setTimeout(() => {
+                if (!state.img) return;
+                drawSourcePreview();
+                processAllCells();
+            }, delay);
+        }
+
+        // ===========================
+        // 圖片匯入處理
+        // ===========================
+        el.fileInput.addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+            if (!file.type.startsWith('image/')) {
+                showToast('請選取有效的圖片檔案', '⚠️');
+                return;
+            }
+            const reader = new FileReader();
+            reader.onload = (ev) => {
+                const img = new Image();
+                img.onload = () => {
+                    state.img = img;
+                    el.sourceName.textContent = file.name;
+                    el.sourceDim.textContent = `${img.naturalWidth} × ${img.naturalHeight} px`;
+                    el.previewArea.classList.remove('hidden');
+                    el.btnClearImg.classList.remove('hidden');
+                    el.dropZone.classList.add('hidden');
+                    scheduleProcess(0);
+                    showToast('圖片載入完成，已自動切割！');
+                };
+                img.src = ev.target.result;
+            };
+            reader.readAsDataURL(file);
+        });
+
+        el.btnClearImg.addEventListener('click', () => {
+            state.img = null;
+            state.processedItems = [];
+            el.fileInput.value = '';
+            el.previewArea.classList.add('hidden');
+            el.btnClearImg.classList.add('hidden');
+            el.dropZone.classList.remove('hidden');
+            el.resultsGrid.innerHTML = '';
+            el.resultsEmpty.classList.remove('hidden');
+            el.resultCount.textContent = '0';
+            el.btnZipInline.disabled = true;
+            el.btnZipFixed.disabled = true;
+        });
+
+        // ===========================
+        // 控制項事件綁定
+        // ===========================
+        function updatePresetStyles() {
+            document.querySelectorAll('.preset-btn').forEach(btn => {
+                const isMatch = Number(btn.dataset.c) === state.cols && Number(btn.dataset.r) === state.rows;
+                btn.className = isMatch
+                    ? 'preset-btn py-3 text-sm font-bold rounded-xl border-2 border-line-500 bg-line-50 text-line-700 active:scale-95 transition'
+                    : 'preset-btn py-3 text-sm font-bold rounded-xl border-2 border-slate-200 bg-white text-slate-700 active:scale-95 transition';
+            });
+        }
+
+        document.querySelectorAll('.preset-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                state.cols = Number(btn.dataset.c);
+                state.rows = Number(btn.dataset.r);
+                el.inputCols.value = state.cols;
+                el.inputRows.value = state.rows;
+                updatePresetStyles();
+                scheduleProcess(0);
+            });
+        });
+
+        el.inputCols.addEventListener('input', () => {
+            state.cols = Math.max(1, Math.min(15, parseInt(el.inputCols.value, 10) || 1));
+            updatePresetStyles();
+            scheduleProcess(120);
+        });
+
+        el.inputRows.addEventListener('input', () => {
+            state.rows = Math.max(1, Math.min(15, parseInt(el.inputRows.value, 10) || 1));
+            updatePresetStyles();
+            scheduleProcess(120);
+        });
+
+        el.toggleRemoveBg.addEventListener('change', () => {
+            state.removeBg = el.toggleRemoveBg.checked;
+            el.bgControls.classList.toggle('opacity-40', !state.removeBg);
+            el.bgControls.classList.toggle('pointer-events-none', !state.removeBg);
+            scheduleProcess(0);
+        });
+
+        el.inputTolerance.addEventListener('input', () => {
+            state.tolerance = Number(el.inputTolerance.value);
+            el.valTolerance.textContent = state.tolerance;
+            scheduleProcess(120);
+        });
+
+        el.toggleAutoTrim.addEventListener('change', () => {
+            state.autoTrim = el.toggleAutoTrim.checked;
+            scheduleProcess(0);
+        });
+
+        el.toggleSafeMargin.addEventListener('change', () => {
+            state.safeMargin = el.toggleSafeMargin.checked;
+            scheduleProcess(0);
+        });
+
+        el.selectType.addEventListener('change', () => {
+            state.stickerType = el.selectType.value;
+            populateResolutions();
+            scheduleProcess(0);
+        });
+
+        el.selectResolution.addEventListener('change', () => {
+            state.resolution = el.selectResolution.value;
+            scheduleProcess(0);
+        });
+
+        el.inputPrefix.addEventListener('input', () => {
+            state.prefix = el.inputPrefix.value;
+            updateFilenamePreview();
+            renderGallery();
+        });
+
+        el.inputStartNum.addEventListener('input', () => {
+            state.startNum = Math.max(0, parseInt(el.inputStartNum.value, 10) || 0);
+            updateFilenamePreview();
+            renderGallery();
+        });
+
+        // ===========================
+        // 核心演算法：格線預覽 & BFS 洪泛去背
+        // ===========================
+        function drawSourcePreview() {
+            const canvas = el.sourceCanvas;
+            const ctx = canvas.getContext('2d');
+            const w = state.img.naturalWidth;
+            const h = state.img.naturalHeight;
+
+            canvas.width = w;
+            canvas.height = h;
+            ctx.drawImage(state.img, 0, 0);
+
+            const cellW = w / state.cols;
+            const cellH = h / state.rows;
+            const lineWidth = Math.max(2, Math.round(Math.min(w, h) / 220));
+
+            ctx.save();
+            ctx.strokeStyle = '#06C755';
+            ctx.lineWidth = lineWidth;
+            ctx.setLineDash([lineWidth * 3, lineWidth * 2]);
+
+            for (let c = 1; c < state.cols; c++) {
+                const x = Math.round(c * cellW);
+                ctx.beginPath();
+                ctx.moveTo(x, 0);
+                ctx.lineTo(x, h);
+                ctx.stroke();
+            }
+            for (let r = 1; r < state.rows; r++) {
+                const y = Math.round(r * cellH);
+                ctx.beginPath();
+                ctx.moveTo(0, y);
+                ctx.lineTo(w, y);
+                ctx.stroke();
+            }
+            ctx.restore();
+        }
+
+        // 顏色距離平方
+        function colorDistSq(r1, g1, b1, r2, g2, b2) {
+            const dr = r1 - r2;
+            const dg = g1 - g2;
+            const db = b1 - b2;
+            return dr * dr + dg * dg + db * db;
+        }
+
+        // 從四個邊緣偵測主背景色並執行 BFS 洪泛去背
+        function applyFloodFillRemoveBg(imageData) {
+            const { data, width, height } = imageData;
+            // 取四個角落像素的平均作為背景色參考
+            const corners = [
+                0,
+                (width - 1) * 4,
+                ((height - 1) * width) * 4,
+                ((height - 1) * width + (width - 1)) * 4
+            ];
+            let br = 0, bg = 0, bb = 0, count = 0;
+            corners.forEach(idx => {
+                if (data[idx + 3] > 20) {
+                    br += data[idx];
+                    bg += data[idx + 1];
+                    bb += data[idx + 2];
+                    count++;
+                }
+            });
+            if (count === 0) return; // 已是透明背景
+            br = Math.round(br / count);
+            bg = Math.round(bg / count);
+            bb = Math.round(bb / count);
+
+            const tol = state.tolerance * 2.55;
+            const tolSq = tol * tol;
+
+            const visited = new Uint8Array(width * height);
+            const queue = new Int32Array(width * height);
+            let head = 0, tail = 0;
+
+            const pushIfMatch = (x, y) => {
+                const p = y * width + x;
+                if (visited[p]) return;
+                const i = p * 4;
+                if (data[i + 3] === 0 || colorDistSq(data[i], data[i + 1], data[i + 2], br, bg, bb) <= tolSq) {
+                    visited[p] = 1;
+                    queue[tail++] = p;
+                }
+            };
+
+            // 從四周邊緣開始搜尋
+            for (let x = 0; x < width; x++) {
+                pushIfMatch(x, 0);
+                pushIfMatch(x, height - 1);
+            }
+            for (let y = 1; y < height - 1; y++) {
+                pushIfMatch(0, y);
+                pushIfMatch(width - 1, y);
+            }
+
+            while (head < tail) {
+                const p = queue[head++];
+                data[p * 4 + 3] = 0;
+                const x = p % width;
+                const y = (p - x) / width;
+
+                if (x > 0) pushIfMatch(x - 1, y);
+                if (x < width - 1) pushIfMatch(x + 1, y);
+                if (y > 0) pushIfMatch(x, y - 1);
+                if (y < height - 1) pushIfMatch(x, y + 1);
+            }
+        }
+
+        // 計算不透明像素 Bounding Box
+        function getAlphaBBox(imageData) {
+            const { data, width, height } = imageData;
+            let minX = width, minY = height, maxX = -1, maxY = -1;
+            for (let y = 0; y < height; y++) {
+                for (let x = 0; x < width; x++) {
+                    if (data[(y * width + x) * 4 + 3] > 10) {
+                        if (x < minX) minX = x;
+                        if (x > maxX) maxX = x;
+                        if (y < minY) minY = y;
+                        if (y > maxY) maxY = y;
+                    }
+                }
+            }
+            if (maxX < minX || maxY < minY) return null;
+            return { x: minX, y: minY, w: maxX - minX + 1, h: maxY - minY + 1 };
+        }
+
+        // 執行所有格子切割與處理
+        function processAllCells() {
+            const w = state.img.naturalWidth;
+            const h = state.img.naturalHeight;
+            const cellW = w / state.cols;
+            const cellH = h / state.rows;
+
+            state.processedItems = [];
+
+            for (let r = 0; r < state.rows; r++) {
+                for (let c = 0; c < state.cols; c++) {
+                    const workCanvas = document.createElement('canvas');
+                    workCanvas.width = Math.max(1, Math.round(cellW));
+                    workCanvas.height = Math.max(1, Math.round(cellH));
+                    const wctx = workCanvas.getContext('2d');
+                    wctx.drawImage(
+                        state.img,
+                        c * cellW, r * cellH, cellW, cellH,
+                        0, 0, workCanvas.width, workCanvas.height
+                    );
+
+                    const imgData = wctx.getImageData(0, 0, workCanvas.width, workCanvas.height);
+
+                    if (state.removeBg) {
+                        applyFloodFillRemoveBg(imgData);
+                        wctx.putImageData(imgData, 0, 0);
+                    }
+
+                    let crop = { x: 0, y: 0, w: workCanvas.width, h: workCanvas.height };
+                    if (state.autoTrim) {
+                        const bbox = getAlphaBBox(imgData);
+                        if (bbox) crop = bbox;
+                    }
+
+                    // 決定輸出畫布尺寸
+                    let outW = crop.w;
+                    let outH = crop.h;
+                    if (state.resolution !== 'original') {
+                        const dims = state.resolution.split('x').map(Number);
+                        outW = dims[0];
+                        outH = dims[1];
+                    }
+
+                    const outCanvas = document.createElement('canvas');
+                    outCanvas.width = outW;
+                    outCanvas.height = outH;
+                    const octx = outCanvas.getContext('2d');
+                    octx.imageSmoothingEnabled = true;
+                    octx.imageSmoothingQuality = 'high';
+
+                    const pad = (state.resolution !== 'original' && state.safeMargin)
+                        ? Math.min(10, Math.floor(Math.min(outW, outH) / 4))
+                        : 0;
+
+                    const availW = Math.max(1, outW - pad * 2);
+                    const availH = Math.max(1, outH - pad * 2);
+                    const scale = Math.min(availW / crop.w, availH / crop.h);
+                    const drawW = Math.round(crop.w * scale);
+                    const drawH = Math.round(crop.h * scale);
+                    const drawX = Math.round((outW - drawW) / 2);
+                    const drawY = Math.round((outH - drawH) / 2);
+
+                    octx.drawImage(workCanvas, crop.x, crop.y, crop.w, crop.h, drawX, drawY, drawW, drawH);
+
+                    state.processedItems.push({
+                        canvas: outCanvas,
+                        w: outW,
+                        h: outH
+                    });
+                }
+            }
+
+            renderGallery();
+        }
+
+        // 渲染結果卡片
+        function renderGallery() {
+            const count = state.processedItems.length;
+            el.resultCount.textContent = count;
+            el.resultsGrid.innerHTML = '';
+
+            if (count === 0) {
+                el.resultsEmpty.classList.remove('hidden');
+                el.btnZipInline.disabled = true;
+                el.btnZipFixed.disabled = true;
+                return;
+            }
+
+            el.resultsEmpty.classList.add('hidden');
+            el.btnZipInline.disabled = false;
+            el.btnZipFixed.disabled = false;
+
+            state.processedItems.forEach((item, idx) => {
+                const filename = formatFilename(idx);
+
+                const card = document.createElement('div');
+                card.className = 'rounded-2xl border border-slate-200 bg-white p-2.5 flex flex-col gap-2 shadow-sm';
+
+                const previewBox = document.createElement('div');
+                previewBox.className = 'checkerboard rounded-xl border border-slate-100 aspect-square flex items-center justify-center p-2 overflow-hidden';
+                const imgEl = document.createElement('img');
+                imgEl.src = item.canvas.toDataURL('image/png');
+                imgEl.alt = filename;
+                imgEl.className = 'max-w-full max-h-full object-contain';
+                previewBox.appendChild(imgEl);
+
+                const info = document.createElement('div');
+                info.className = 'text-center';
+                const nameEl = document.createElement('div');
+                nameEl.className = 'text-xs font-mono font-bold text-slate-800 truncate';
+                nameEl.textContent = filename;
+                const dimEl = document.createElement('div');
+                dimEl.className = 'text-[11px] font-mono text-slate-400';
+                dimEl.textContent = `${item.w} × ${item.h} px`;
+                info.appendChild(nameEl);
+                info.appendChild(dimEl);
+
+                const dlBtn = document.createElement('button');
+                dlBtn.type = 'button';
+                dlBtn.className = 'w-full py-2 rounded-xl bg-slate-100 hover:bg-line-500 hover:text-white active:scale-95 text-slate-700 text-xs font-bold transition';
+                dlBtn.textContent = '下載 PNG';
+                dlBtn.addEventListener('click', () => downloadSingle(item.canvas, filename));
+
+                card.appendChild(previewBox);
+                card.appendChild(info);
+                card.appendChild(dlBtn);
+                el.resultsGrid.appendChild(card);
+            });
+        }
+
+        // 單張 PNG 下載
+        function downloadSingle(canvas, filename) {
+            canvas.toBlob(blob => {
+                if (!blob) return;
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = filename;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+                showToast(`已下載 ${filename}`);
+            }, 'image/png');
+        }
+
+        // 一鍵打包 ZIP 下載
+        async function downloadAllZip() {
+            if (state.processedItems.length === 0) return;
+
+            el.btnZipInline.disabled = true;
+            el.btnZipFixed.disabled = true;
+            const prevInline = el.btnZipInline.innerHTML;
+            const prevFixed = el.btnZipFixed.innerHTML;
+            el.btnZipInline.textContent = '打包壓縮中...';
+            el.btnZipFixed.textContent = '打包壓縮中...';
+
+            try {
+                const zip = new JSZip();
+                for (let i = 0; i < state.processedItems.length; i++) {
+                    const item = state.processedItems[i];
+                    const filename = formatFilename(i);
+                    const blob = await new Promise(res => item.canvas.toBlob(res, 'image/png'));
+                    zip.file(filename, blob);
+                }
+
+                const content = await zip.generateAsync({ type: 'blob' });
+                const url = URL.createObjectURL(content);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = 'line_stickers.zip';
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+
+                showToast('已成功下載 line_stickers.zip！', '🎉');
+            } catch (err) {
+                console.error(err);
+                showToast('打包 ZIP 時發生錯誤', '❌');
+            } finally {
+                el.btnZipInline.innerHTML = prevInline;
+                el.btnZipFixed.innerHTML = prevFixed;
+                el.btnZipInline.disabled = false;
+                el.btnZipFixed.disabled = false;
+            }
+        }
+
+        el.btnZipInline.addEventListener('click', downloadAllZip);
+        el.btnZipFixed.addEventListener('click', downloadAllZip);
+
+        // 初始化
+        populateResolutions();
+        updateFilenamePreview();
+    </script>
+</body>
+</html>
