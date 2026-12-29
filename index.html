@@ -70,9 +70,15 @@
     <div id="gridModePanel" class="space-y-4">
       <!-- 步驟 1：上傳圖片與格線對齊 -->
       <section class="bg-white rounded-2xl shadow-sm p-4 sm:p-5">
-        <div class="flex items-center gap-2 mb-3">
-          <span class="w-6 h-6 rounded-full bg-[#06c755] text-white text-xs font-bold flex items-center justify-center">1</span>
-          <h2 class="font-bold text-gray-900">上傳圖片與格線對齊</h2>
+        <div class="flex items-center justify-between mb-3">
+          <div class="flex items-center gap-2">
+            <span class="w-6 h-6 rounded-full bg-[#06c755] text-white text-xs font-bold flex items-center justify-center">1</span>
+            <h2 class="font-bold text-gray-900">上傳圖片與格線對齊</h2>
+          </div>
+          <label class="flex items-center gap-1.5 text-xs text-gray-600 cursor-pointer">
+            <input type="checkbox" id="autoTrimOuterToggle" checked class="w-4 h-4 accent-[#06c755] rounded">
+            <span>自動微裁切外圍過多空白</span>
+          </label>
         </div>
 
         <div id="dropZone" class="border-2 border-dashed border-[#06c755] bg-green-50/40 rounded-xl p-5 text-center transition hover:bg-green-50">
@@ -204,10 +210,10 @@
         <div class="grid grid-cols-2 gap-3">
           <div>
             <label class="block text-xs text-gray-500 mb-1">檔名前綴（留空為純數字）</label>
-            <input type="text" id="prefixInput" value="sticker_" placeholder="例如 sticker_" class="w-full px-3 py-2.5 rounded-xl border border-gray-300 text-sm focus:outline-none focus:border-[#06c755]" />
+            <input type="text" id="prefixInput" value="pic" placeholder="例如 pic" class="w-full px-3 py-2.5 rounded-xl border border-gray-300 text-sm focus:outline-none focus:border-[#06c755]" />
           </div>
           <div>
-            <label class="block text-xs text-gray-500 mb-1">起始編號（自動補零）</label>
+            <label class="block text-xs text-gray-500 mb-1">起始編號（固定補零至 3 碼）</label>
             <input type="number" id="startNumInput" min="0" value="1" class="w-full px-3 py-2.5 rounded-xl border border-gray-300 text-sm focus:outline-none focus:border-[#06c755]" />
           </div>
         </div>
@@ -450,11 +456,74 @@
       return { x: minX, y: minY, w: maxX - minX + 1, h: maxY - minY + 1 };
     }
 
+    // 自動偵測並微裁切整張原圖外圍過多的空白邊界
+    function trimOuterWhitespace(img, threshold = 24) {
+      const w = img.naturalWidth;
+      const h = img.naturalHeight;
+      const canvas = document.createElement('canvas');
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(img, 0, 0);
+      const { data } = ctx.getImageData(0, 0, w, h);
+
+      // 取四個角落的平均顏色做為背景色參考
+      const cornerIdx = [0, w - 1, (h - 1) * w, (h - 1) * w + (w - 1)];
+      let bgR = 0, bgG = 0, bgB = 0, bgA = 0;
+      cornerIdx.forEach(i => {
+        const p = i * 4;
+        bgR += data[p];
+        bgG += data[p + 1];
+        bgB += data[p + 2];
+        bgA += data[p + 3];
+      });
+      bgR /= 4; bgG /= 4; bgB /= 4; bgA /= 4;
+
+      const isBg = (x, y) => {
+        const p = (y * w + x) * 4;
+        if (data[p + 3] <= 15) return true;
+        if (bgA <= 15) return false;
+        return colorDist(data[p], data[p + 1], data[p + 2], bgR, bgG, bgB) <= threshold;
+      };
+
+      let top = 0, bottom = h - 1, left = 0, right = w - 1;
+      const rowHasContent = y => {
+        for (let x = 0; x < w; x += 2) if (!isBg(x, y)) return true;
+        return false;
+      };
+      const colHasContent = x => {
+        for (let y = top; y <= bottom; y += 2) if (!isBg(x, y)) return true;
+        return false;
+      };
+
+      while (top < bottom && !rowHasContent(top)) top++;
+      while (bottom > top && !rowHasContent(bottom)) bottom--;
+      while (left < right && !colHasContent(left)) left++;
+      while (right > left && !colHasContent(right)) right--;
+
+      // 若四邊有空白，保留一點微小的安全緩衝（約 4px），避免貼太緊切到圖案
+      const pad = 4;
+      const cropX = Math.max(0, left - pad);
+      const cropY = Math.max(0, top - pad);
+      const cropW = Math.min(w - cropX, (right - left + 1) + pad * 2);
+      const cropH = Math.min(h - cropY, (bottom - top + 1) + pad * 2);
+
+      // 如果有裁掉明顯的空白（任一邊減少超過 10px），回傳裁切後的 canvas
+      if ((w - cropW > 10 || h - cropH > 10) && cropW > 10 && cropH > 10) {
+        const out = document.createElement('canvas');
+        out.width = cropW;
+        out.height = cropH;
+        out.getContext('2d').drawImage(canvas, cropX, cropY, cropW, cropH, 0, 0, cropW, cropH);
+        return { canvas: out, trimmed: true, w: cropW, h: cropH, origW: w, origH: h };
+      }
+      return { canvas: canvas, trimmed: false, w, h, origW: w, origH: h };
+    }
+
     function showStatus(el, text, isError = false) {
       el.textContent = text;
       el.className = `text-xs text-center mt-2 font-medium ${isError ? 'text-red-500' : 'text-[#06c755]'}`;
       el.classList.remove('hidden');
-      setTimeout(() => el.classList.add('hidden'), 3500);
+      setTimeout(() => el.classList.add('hidden'), 4500);
     }
 
     // ---------- 全域 Ctrl + V 貼上 ----------
@@ -509,6 +578,7 @@
     const fileInput = document.getElementById('fileInput');
     const uploadTrigger = document.getElementById('uploadTrigger');
     const pasteBtn = document.getElementById('pasteBtn');
+    const autoTrimOuterToggle = document.getElementById('autoTrimOuterToggle');
     const statusMsg = document.getElementById('statusMsg');
     const previewContainer = document.getElementById('previewContainer');
     const previewCanvas = document.getElementById('previewCanvas');
@@ -531,7 +601,8 @@
     const resultCount = document.getElementById('resultCount');
     const downloadZipBtn = document.getElementById('downloadZipBtn');
 
-    let sourceImage = null;
+    let rawSourceImage = null;
+    let workingCanvas = null; // 實際用於切割與預覽的畫布（可能是微裁切後的）
     let generatedItems = [];
 
     function updateSizeOptions() {
@@ -560,6 +631,10 @@
     });
 
     [colsInput, rowsInput].forEach(inp => inp.addEventListener('input', drawPreviewGrid));
+    autoTrimOuterToggle.addEventListener('change', () => {
+      if (rawSourceImage) prepareWorkingCanvas('已切換自動微裁切設定');
+    });
+
     uploadTrigger.addEventListener('click', () => fileInput.click());
     fileInput.addEventListener('change', e => {
       if (e.target.files[0]) loadGridImageFromBlob(e.target.files[0], '已成功選取圖片');
@@ -593,24 +668,46 @@
       const url = URL.createObjectURL(blob);
       const img = new Image();
       img.onload = () => {
-        sourceImage = img;
-        imgDimension.textContent = `${img.naturalWidth} × ${img.naturalHeight} px`;
-        previewContainer.classList.remove('hidden');
-        processBtn.disabled = false;
-        drawPreviewGrid();
-        showStatus(statusMsg, msg);
+        rawSourceImage = img;
+        prepareWorkingCanvas(msg);
         URL.revokeObjectURL(url);
       };
       img.src = url;
     }
 
+    function prepareWorkingCanvas(baseMsg) {
+      if (!rawSourceImage) return;
+      if (autoTrimOuterToggle.checked) {
+        const res = trimOuterWhitespace(rawSourceImage, 24);
+        workingCanvas = res.canvas;
+        if (res.trimmed) {
+          imgDimension.textContent = `${res.w} × ${res.h} px（已自動微裁切外圍空白，原圖 ${res.origW}×${res.origH}）`;
+          showStatus(statusMsg, `${baseMsg}（已自動裁掉外圍多餘空白）`);
+        } else {
+          imgDimension.textContent = `${res.w} × ${res.h} px`;
+          showStatus(statusMsg, baseMsg);
+        }
+      } else {
+        const c = document.createElement('canvas');
+        c.width = rawSourceImage.naturalWidth;
+        c.height = rawSourceImage.naturalHeight;
+        c.getContext('2d').drawImage(rawSourceImage, 0, 0);
+        workingCanvas = c;
+        imgDimension.textContent = `${c.width} × ${c.height} px`;
+        showStatus(statusMsg, baseMsg);
+      }
+      previewContainer.classList.remove('hidden');
+      processBtn.disabled = false;
+      drawPreviewGrid();
+    }
+
     function drawPreviewGrid() {
-      if (!sourceImage) return;
-      const w = sourceImage.naturalWidth, h = sourceImage.naturalHeight;
+      if (!workingCanvas) return;
+      const w = workingCanvas.width, h = workingCanvas.height;
       previewCanvas.width = w; previewCanvas.height = h;
       const ctx = previewCanvas.getContext('2d');
       ctx.clearRect(0, 0, w, h);
-      ctx.drawImage(sourceImage, 0, 0);
+      ctx.drawImage(workingCanvas, 0, 0);
 
       const cols = Math.max(1, parseInt(colsInput.value) || 1);
       const rows = Math.max(1, parseInt(rowsInput.value) || 1);
@@ -627,11 +724,11 @@
     }
 
     processBtn.addEventListener('click', () => {
-      if (!sourceImage) return;
+      if (!workingCanvas) return;
       const cols = Math.max(1, parseInt(colsInput.value) || 1);
       const rows = Math.max(1, parseInt(rowsInput.value) || 1);
-      const cellW = Math.floor(sourceImage.naturalWidth / cols);
-      const cellH = Math.floor(sourceImage.naturalHeight / rows);
+      const cellW = Math.floor(workingCanvas.width / cols);
+      const cellH = Math.floor(workingCanvas.height / rows);
       const doRemoveBg = removeBgToggle.checked;
       const tolerance = parseInt(toleranceSlider.value) || 30;
       const doCenter = autoCenterToggle.checked;
@@ -643,7 +740,8 @@
       generatedItems = [];
       resultGrid.innerHTML = '';
       const total = cols * rows;
-      const padLen = Math.max(2, String(startNum + total - 1).length);
+      // 固定至少 3 碼流水號（例如 001、002...）
+      const padLen = Math.max(3, String(startNum + total - 1).length);
 
       let index = 0;
       for (let r = 0; r < rows; r++) {
@@ -651,7 +749,7 @@
           const tempCanvas = document.createElement('canvas');
           tempCanvas.width = cellW; tempCanvas.height = cellH;
           const tCtx = tempCanvas.getContext('2d');
-          tCtx.drawImage(sourceImage, c * cellW, r * cellH, cellW, cellH, 0, 0, cellW, cellH);
+          tCtx.drawImage(workingCanvas, c * cellW, r * cellH, cellW, cellH, 0, 0, cellW, cellH);
 
           let imgData = tCtx.getImageData(0, 0, cellW, cellH);
           if (doRemoveBg) {
