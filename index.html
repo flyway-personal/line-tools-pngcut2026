@@ -196,6 +196,8 @@
               <option value="static">靜態貼圖 (Stickers)</option>
               <option value="animated">動態 / 音效貼圖 (Animated)</option>
               <option value="big">大貼圖 (Big Stickers)</option>
+              <option value="fullscreen">全螢幕貼圖 (Full-screen)</option>
+              <option value="popup">彈出式貼圖 (Pop-up)</option>
               <option value="emoji">表情貼 (Emoji)</option>
               <option value="original">原尺寸不縮放</option>
             </select>
@@ -277,7 +279,7 @@
           <h2 class="font-bold text-gray-900">選擇目標解析度</h2>
         </div>
 
-        <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 mb-4">
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-4">
           <button type="button" class="single-preset-btn py-2.5 px-2 rounded-xl border-2 border-[#06c755] bg-green-50 text-[#06c755] font-bold text-xs sm:text-sm transition" data-w="240" data-h="240" data-name="main">
             Main 主圖<br/><span class="text-[11px] font-normal">240 × 240</span>
           </button>
@@ -292,6 +294,12 @@
           </button>
           <button type="button" class="single-preset-btn py-2.5 px-2 rounded-xl border border-gray-200 bg-white text-gray-700 font-bold text-xs sm:text-sm transition" data-w="396" data-h="660" data-name="big">
             大貼圖<br/><span class="text-[11px] font-normal">396 × 660</span>
+          </button>
+          <button type="button" class="single-preset-btn py-2.5 px-2 rounded-xl border border-gray-200 bg-white text-gray-700 font-bold text-xs sm:text-sm transition" data-w="960" data-h="960" data-name="fullscreen">
+            全螢幕貼圖<br/><span class="text-[11px] font-normal">960 × 960</span>
+          </button>
+          <button type="button" class="single-preset-btn py-2.5 px-2 rounded-xl border border-gray-200 bg-white text-gray-700 font-bold text-xs sm:text-sm transition" data-w="480" data-h="480" data-name="popup">
+            彈出式貼圖<br/><span class="text-[11px] font-normal">480 × 480</span>
           </button>
           <button type="button" class="single-preset-btn py-2.5 px-2 rounded-xl border border-gray-200 bg-white text-gray-700 font-bold text-xs sm:text-sm transition" data-w="180" data-h="180" data-name="emoji">
             表情貼<br/><span class="text-[11px] font-normal">180 × 180</span>
@@ -456,7 +464,6 @@
       return { x: minX, y: minY, w: maxX - minX + 1, h: maxY - minY + 1 };
     }
 
-    // 自動偵測並微裁切整張原圖外圍過多的空白邊界
     function trimOuterWhitespace(img, threshold = 24) {
       const w = img.naturalWidth;
       const h = img.naturalHeight;
@@ -467,7 +474,6 @@
       ctx.drawImage(img, 0, 0);
       const { data } = ctx.getImageData(0, 0, w, h);
 
-      // 取四個角落的平均顏色做為背景色參考
       const cornerIdx = [0, w - 1, (h - 1) * w, (h - 1) * w + (w - 1)];
       let bgR = 0, bgG = 0, bgB = 0, bgA = 0;
       cornerIdx.forEach(i => {
@@ -501,14 +507,12 @@
       while (left < right && !colHasContent(left)) left++;
       while (right > left && !colHasContent(right)) right--;
 
-      // 若四邊有空白，保留一點微小的安全緩衝（約 4px），避免貼太緊切到圖案
       const pad = 4;
       const cropX = Math.max(0, left - pad);
       const cropY = Math.max(0, top - pad);
       const cropW = Math.min(w - cropX, (right - left + 1) + pad * 2);
       const cropH = Math.min(h - cropY, (bottom - top + 1) + pad * 2);
 
-      // 如果有裁掉明顯的空白（任一邊減少超過 10px），回傳裁切後的 canvas
       if ((w - cropW > 10 || h - cropH > 10) && cropW > 10 && cropH > 10) {
         const out = document.createElement('canvas');
         out.width = cropW;
@@ -566,6 +570,16 @@
         { label: "240 × 240 px（主要圖片 Main）", w: 240, h: 240 },
         { label: "96 × 74 px（標籤圖片 Tab）", w: 96, h: 74 }
       ],
+      fullscreen: [
+        { label: "960 × 960 px（全螢幕動態圖 APNG 最大上限）", w: 960, h: 960 },
+        { label: "240 × 240 px（主要圖片 Main）", w: 240, h: 240 },
+        { label: "96 × 74 px（標籤圖片 Tab）", w: 96, h: 74 }
+      ],
+      popup: [
+        { label: "480 × 480 px（彈出動態圖 APNG 最大上限）", w: 480, h: 480 },
+        { label: "240 × 240 px（主要圖片 Main）", w: 240, h: 240 },
+        { label: "96 × 74 px（標籤圖片 Tab）", w: 96, h: 74 }
+      ],
       emoji: [
         { label: "180 × 180 px（官方標準）", w: 180, h: 180 },
         { label: "96 × 74 px（標籤圖片 Tab）", w: 96, h: 74 }
@@ -602,7 +616,7 @@
     const downloadZipBtn = document.getElementById('downloadZipBtn');
 
     let rawSourceImage = null;
-    let workingCanvas = null; // 實際用於切割與預覽的畫布（可能是微裁切後的）
+    let workingCanvas = null;
     let generatedItems = [];
 
     function updateSizeOptions() {
@@ -740,7 +754,6 @@
       generatedItems = [];
       resultGrid.innerHTML = '';
       const total = cols * rows;
-      // 固定至少 3 碼流水號（例如 001、002...）
       const padLen = Math.max(3, String(startNum + total - 1).length);
 
       let index = 0;
